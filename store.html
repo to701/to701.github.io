@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<title>Touchi store · 更多应用</title>
+<meta name="description" content="Touchi store —— 偷吃做的工具都在这里。手机装 APK，电脑装 exe，全部免费、无广告、无账号。">
+<title>Touchi store · 偷做的工具</title>
 <style>
 :root{
-  --bg:#ffffff;--card:#f5f5f7;--line:#e5e5ea;
-  --text:#0b0b0f;--muted:#63636e;--dim:#96969f;
-  --accent:#0b0b0f;--tint:#eaeaee;
+  --bg:#ffffff;--card:#ffffff;--line:#e2e2e8;--line-2:#efeff3;
+  --text:#0b0b0f;--muted:#5f5f6a;--dim:#8e8e99;
+  --accent:#0b0b0f;--tint:#f2f2f5;
   color-scheme:light;
 }
 *{box-sizing:border-box}
@@ -26,67 +27,90 @@ button{font:inherit}
 .top{
   position:sticky;top:0;z-index:10;
   display:flex;align-items:center;gap:12px;
-  padding:14px 18px;background:var(--bg);border-bottom:1px solid var(--line);
+  padding:13px 18px;background:var(--bg);border-bottom:1px solid var(--line);
 }
-.top-in{max-width:680px;margin:0 auto;display:flex;align-items:center;gap:12px;width:100%}
-.back{font-size:13px;color:var(--muted)}
-.back:active{color:var(--text)}
+.top-in{max-width:980px;margin:0 auto;display:flex;align-items:center;gap:12px;width:100%}
+.logo{font-size:13.5px;font-weight:700;letter-spacing:-.005em}
 .top .brand{margin-left:auto;font-size:12.5px;color:var(--dim);letter-spacing:.01em}
 
-.wrap{max-width:680px;margin:0 auto;padding:24px 18px 0}
+.wrap{max-width:980px;margin:0 auto;padding:24px 18px 0}
 
-.hero h1{margin:0 0 9px;font-size:27px;line-height:1.24;font-weight:700;letter-spacing:-.012em}
+.hero h1{margin:0 0 8px;font-size:26px;line-height:1.25;font-weight:700;letter-spacing:-.01em}
 .hero p{margin:0;font-size:13.5px;line-height:1.7;color:var(--muted)}
-.badge{display:flex;flex-wrap:wrap;gap:7px;margin-top:15px}
-.badge span{font-size:11.5px;color:var(--muted);background:var(--tint);border-radius:999px;padding:5px 11px}
+.badge{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.badge span{font-size:11.5px;color:var(--muted);background:var(--tint);border-radius:3px;padding:4px 9px}
 
 .chips{
-  display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;
-  margin:20px -18px 0;padding:0 18px 2px;
+  display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;
+  margin:18px -18px 0;padding:0 18px 2px;
 }
 .chips::-webkit-scrollbar{display:none}
 .chips button{
   flex:none;font-size:13px;color:var(--muted);background:transparent;
-  border:1px solid var(--line);border-radius:999px;padding:7px 15px;cursor:pointer;
+  border:1px solid var(--line);border-radius:3px;padding:6px 14px;cursor:pointer;
 }
 .chips button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 
-.list{display:grid;gap:10px;margin-top:16px}
+.list{display:grid;grid-template-columns:1fr;gap:10px;margin-top:14px}
+@media (min-width:900px){
+  .list{grid-template-columns:1fr 1fr;gap:10px}
+}
 .row{
-  display:flex;align-items:flex-start;gap:14px;
-  padding:15px;border:1px solid var(--line);border-radius:16px;background:var(--card);
+  display:flex;align-items:flex-start;gap:13px;
+  padding:14px;border:1px solid var(--line);border-radius:4px;background:var(--card);
+  cursor:pointer;
 }
+.row:active{background:#fafafc}
 .ico{
-  flex:none;display:grid;place-items:center;width:56px;height:56px;
-  border-radius:15px;background:var(--tint);color:#2a2a33;
+  flex:none;width:54px;height:54px;border-radius:4px;overflow:hidden;
+  border:1px solid var(--line-2);background:var(--tint);
 }
-.ico svg{width:26px;height:26px}
+.ico img{display:block;width:100%;height:100%;object-fit:cover}
 .info{flex:1;min-width:0}
-.info h2{margin:0 0 4px;font-size:15.5px;font-weight:600;letter-spacing:.005em}
-.meta{margin:0;font-size:11.5px;color:var(--dim)}
-.desc{margin:7px 0 0;font-size:12.5px;line-height:1.68;color:var(--muted)}
+.info h2{margin:0 0 3px;font-size:15px;font-weight:600;letter-spacing:.005em}
+.meta{margin:0;font-size:11.5px;color:var(--dim);letter-spacing:.01em}
+.fmt{
+  display:inline-block;font-size:10.5px;font-weight:600;color:var(--text);
+  border:1px solid var(--line);border-radius:2px;padding:1px 4px;margin-right:5px;
+  vertical-align:1px;letter-spacing:.04em;
+}
+.desc{margin:6px 0 0;font-size:12.5px;line-height:1.66;color:var(--muted)}
 .act{flex:none;display:flex;align-items:center;align-self:center}
 .get{
-  display:inline-block;font-size:13px;font-weight:600;color:var(--text);
-  background:var(--tint);border-radius:999px;padding:9px 20px;white-space:nowrap;
+  display:inline-block;font-size:12.5px;font-weight:600;color:#fff;
+  background:var(--accent);border-radius:3px;padding:8px 16px;white-space:nowrap;
   -webkit-user-select:none;user-select:none;
 }
-.get:active{background:#dcdce2}
+.get:active{background:#33333c}
+
+.origin{
+  margin-top:26px;padding:16px;border:1px solid var(--line);border-radius:4px;
+  display:flex;align-items:flex-start;gap:14px;
+}
+.origin-t{font-size:13.5px;font-weight:700;margin:0 0 5px}
+.origin p{margin:0;font-size:12px;line-height:1.7;color:var(--muted)}
+.origin-r{margin-left:auto;flex:none;text-align:right;padding-top:2px}
+.go{
+  font-size:12px;color:var(--dim);text-decoration:underline;text-underline-offset:3px;
+  white-space:nowrap;
+}
+.go:active{color:var(--text)}
 
 .foot{
-  margin-top:28px;padding-top:16px;border-top:1px solid var(--line);
+  margin-top:26px;padding-top:14px;border-top:1px solid var(--line);
   font-size:11.5px;color:var(--dim);text-align:center;line-height:1.8;
 }
 
 @media (max-width:430px){
-  .hero h1{font-size:24px}
+  .hero h1{font-size:23px}
   .wrap{padding:20px 15px 0}
-  .row{gap:12px;padding:13px}
-  .ico{width:50px;height:50px;border-radius:14px}
-  .ico svg{width:23px;height:23px}
-  .info h2{font-size:15px}
+  .row{gap:11px;padding:12px}
+  .ico{width:48px;height:48px}
+  .info h2{font-size:14.5px}
   .desc{font-size:12px}
-  .get{padding:8px 14px;font-size:12.5px}
+  .get{padding:7px 12px;font-size:12px}
+  .origin{flex-direction:column;gap:8px}
+  .origin-r{margin-left:0;text-align:left;padding-top:0}
 }
 </style>
 </head>
@@ -94,15 +118,15 @@ button{font:inherit}
 
 <div class="top">
   <div class="top-in">
-    <a class="back" href="index.html">← 返回官网</a>
+    <span class="logo">Touchi store</span>
     <span class="brand">免费 · 无账号</span>
   </div>
 </div>
 
 <div class="wrap">
   <div class="hero">
-    <h1>Touchi store</h1>
-    <p>四件工具，同一件事的不同入口：把设备的控制权拿回来。装哪个，取决于你现在还能碰到什么。</p>
+    <h1>全部应用</h1>
+    <p>手机装 APK，电脑装 exe。同一件事的不同入口：把设备的控制权拿回来。</p>
     <div class="badge">
       <span>全部免费</span>
       <span>无广告</span>
@@ -120,13 +144,11 @@ button{font:inherit}
 
   <div class="list" id="list">
 
-    <article class="row" data-cat="android">
-      <span class="ico" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.6"/><path d="M10.4 18.4h3.2"/></svg>
-      </span>
+    <article class="row" data-cat="android" data-href="apps/rescue-kit/">
+      <span class="ico"><img src="assets/icon-rescue.png" alt="救机工具箱" width="108" height="108" loading="lazy" decoding="async"></span>
       <div class="info">
         <h2>救机工具箱</h2>
-        <p class="meta">安卓 8+ · v6.9.5 · 10.3 MB · 2026-12-17</p>
+        <p class="meta"><span class="fmt">APK</span>安卓 8+ · v6.9.5 · 10.3 MB · 2026-12-17</p>
         <p class="desc">手机上的那一端。插上 USB 调试就能跑十三项体检、八步处置：断无线调试、关网络、清无障碍、停用远控类应用。</p>
       </div>
       <div class="act">
@@ -134,13 +156,11 @@ button{font:inherit}
       </div>
     </article>
 
-    <article class="row" data-cat="android">
-      <span class="ico" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="7" height="12" rx="1.9"/><rect x="14.5" y="6" width="7" height="12" rx="1.9"/><path d="M9.5 12h5"/></svg>
-      </span>
+    <article class="row" data-cat="android" data-href="apps/bridge/">
+      <span class="ico"><img src="assets/icon-bridge.png" alt="救机桥" width="108" height="108" loading="lazy" decoding="async"></span>
       <div class="info">
         <h2>救机桥 · 手机对手机</h2>
-        <p class="meta">安卓 8+ · v1.0 · 29 KB · 2026-12-17</p>
+        <p class="meta"><span class="fmt">APK</span>安卓 8+ · v1.0 · 29 KB · 2026-12-17</p>
         <p class="desc">没有电脑时的替代方案。一根 OTG 线把两台手机连起来，这台当 ADB 主机，自研 adb 协议直连，去救那台。</p>
       </div>
       <div class="act">
@@ -148,34 +168,52 @@ button{font:inherit}
       </div>
     </article>
 
-    <article class="row" data-cat="desktop">
-      <span class="ico" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="12.5" rx="1.7"/><path d="M8 20.5h8"/><path d="M12 16.5v4"/></svg>
-      </span>
+    <article class="row" data-cat="android" data-href="apps/gomoku/">
+      <span class="ico"><img src="assets/icon-gomoku.png" alt="五子棋" width="108" height="108" loading="lazy" decoding="async"></span>
+      <div class="info">
+        <h2>五子棋 · 联机版</h2>
+        <p class="meta"><span class="fmt">APK</span>安卓 8+ · v1.1 · 41 KB · 2026-12-17</p>
+        <p class="desc">和朋友开一局。创建房间拿到 5 位房号，对方填号进来；掉线后用同一个房号回座，棋局不丢。联机走 wss。</p>
+      </div>
+      <div class="act">
+        <a class="get" href="https://github.com/to701/rescue-site/releases/latest/download/Gomoku-v1.1.apk">获取</a>
+      </div>
+    </article>
+
+    <article class="row" data-cat="desktop" data-href="apps/pc/">
+      <span class="ico"><img src="assets/icon-rescue.png" alt="救机工具箱电脑端" width="108" height="108" loading="lazy" decoding="async"></span>
       <div class="info">
         <h2>救机工具箱 · 电脑端</h2>
-        <p class="meta">Win 10/11 x64 · 1.2 · 46 MB · 2026-12-16</p>
-        <p class="desc">手机点不动的时候用它。解压双击就能开，内置 adb 与运行环境；一屏往下滑：插上线先救、救机功能、玩机功能、ADB 调试操控。</p>
+        <p class="meta"><span class="fmt">EXE</span>Windows 10/11 x64 · v1.2 · 46 MB · 2026-12-16</p>
+        <p class="desc">手机点不动的时候用它。解压双击 救机工具箱.exe 就能开，内置 adb 与运行环境；一屏往下滑四个分区。</p>
       </div>
       <div class="act">
         <a class="get" href="https://github.com/to701/rescue-site/releases/latest/download/RescueKit-PC.zip">获取</a>
       </div>
     </article>
 
-    <article class="row" data-cat="recovery">
-      <span class="ico" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l8-4 8 4v10l-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M12 16v5"/></svg>
-      </span>
+    <article class="row" data-cat="recovery" data-href="apps/recovery/">
+      <span class="ico"><img src="assets/icon-recovery.png" alt="Recovery 清除包" width="108" height="108" loading="lazy" decoding="async"></span>
       <div class="info">
         <h2>Recovery 清除包</h2>
-        <p class="meta">TWRP Recovery · 2.8 KB · 2026-12-10</p>
-        <p class="desc">系统层面被锁死时的最后一段路。进 Recovery 直接对文件系统动手，绕开 PackageManager 删目录。前提是已解 BL 并刷入 TWRP，会清空数据。</p>
+        <p class="meta"><span class="fmt">ZIP</span>TWRP Recovery · 2.8 KB · 2026-12-10</p>
+        <p class="desc">系统层面被锁死时的最后一段路。进 Recovery 直接对文件系统动手，绕开 PackageManager 删目录。</p>
       </div>
       <div class="act">
         <a class="get" href="https://github.com/to701/rescue-site/releases/latest/download/Recovery-cleaner.zip">获取</a>
       </div>
     </article>
 
+  </div>
+
+  <div class="origin">
+    <div>
+      <p class="origin-t">偷吃防护三件套</p>
+      <p>救机工具箱 · 电脑端 · 救机桥。完整说明、截图和八步流程都在官网。</p>
+    </div>
+    <div class="origin-r">
+      <a class="go" href="https://to701.github.io/rescue-site/">go 官网 ↗</a>
+    </div>
   </div>
 
   <p class="foot">Touchi store · ©2026 · 内容与安装包归作者所有 · 只用于你本人拥有或已获授权的设备</p>
@@ -185,13 +223,23 @@ button{font:inherit}
 (function () {
   var chips = document.querySelectorAll('#chips button');
   var rows = document.querySelectorAll('#list .row');
+
   Array.prototype.forEach.call(chips, function (b) {
-    b.addEventListener('click', function () {
+    b.addEventListener('click', function (e) {
+      e.preventDefault();
       Array.prototype.forEach.call(chips, function (x) { x.classList.toggle('on', x === b); });
       var cat = b.getAttribute('data-cat');
       Array.prototype.forEach.call(rows, function (r) {
         r.style.display = (cat === 'all' || r.getAttribute('data-cat') === cat) ? '' : 'none';
       });
+    });
+  });
+
+  Array.prototype.forEach.call(rows, function (r) {
+    r.addEventListener('click', function (e) {
+      if (e.target.closest('.get')) return;
+      var href = r.getAttribute('data-href');
+      if (href) location.href = href;
     });
   });
 })();
