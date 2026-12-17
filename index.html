@@ -1611,11 +1611,12 @@
     var name = active ? active.getAttribute('data-view') : 'home';
     if (name === 'download') { mbarOn('download'); return; }
 
-    var y = window.pageYOffset + 150;
+    // 用元素当前相对视口的位置判断，比累加 offsetTop 抗布局变化
     var faq = document.getElementById('faq');
     var flow = document.getElementById('flow');
-    if (faq && y >= faq.offsetTop) mbarOn('faq');
-    else if (flow && y >= flow.offsetTop) mbarOn('flow');
+    var at = function (el) { return el ? el.getBoundingClientRect().top : Infinity; };
+    if (at(faq) <= 220) mbarOn('faq');
+    else if (at(flow) <= 220) mbarOn('flow');
     else mbarOn('download');
   }
 
