@@ -959,10 +959,15 @@
   .cl-date{color:rgba(255,255,255,.3);font-size:11.5px;font-variant-numeric:tabular-nums}
 
   .foot-legal{
-    display:flex;align-items:center;justify-content:center;
+    display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 14px;
     margin-top:26px;padding-top:18px;border-top:1px solid rgba(255,255,255,.06);
     font-size:12px;letter-spacing:.02em;color:rgba(255,255,255,.34);
   }
+  .foot-legal a{
+    color:inherit;text-decoration:underline;text-underline-offset:3px;
+    text-decoration-thickness:1px;text-decoration-color:rgba(255,255,255,.2);
+  }
+  .foot-legal a:hover{color:rgba(255,255,255,.7);text-decoration-color:rgba(78,240,168,.55)}
   .foot-legal a{color:inherit;text-decoration:underline;text-underline-offset:3px;
     text-decoration-thickness:1px;text-decoration-color:rgba(255,255,255,.22)}
   .foot-legal a:hover{color:rgba(255,255,255,.72);text-decoration-color:rgba(78,240,168,.6)}
@@ -971,6 +976,17 @@
     width:17px;height:17px;border-radius:50%;border:1px solid rgba(255,255,255,.26);
     font-size:10.5px;line-height:1;color:rgba(255,255,255,.5);
     margin-right:6px;transform:translateY(-1px);
+  }
+  .page-block{min-height:calc(100vh - 88px);padding-top:70px;padding-bottom:110px}
+  /* 关于/开源证书是独立页，不挂首页那套页脚 */
+  body[data-view="about"] footer, body[data-view="license"] footer{display:none}
+  .legal-body{max-width:660px;display:grid;gap:20px;margin-top:26px}
+  .legal-body p{margin:0;font-size:15.5px;line-height:1.95;color:rgba(255,255,255,0.62)}
+  .page-back{margin-top:40px}
+  @media (max-width:700px){
+    .page-block{padding-top:52px}
+    .legal-body{gap:16px;margin-top:20px}
+    .legal-body p{font-size:15px;line-height:1.9}
   }
   .legal-cards{
     display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:26px;
@@ -1448,6 +1464,49 @@
 
   </div>
 
+  <!-- ==================== 视图：关于我们 ==================== -->
+  <div class="view" data-view="about">
+    <section class="section page-block">
+      <div class="wrap">
+        <div class="sec-head">
+          <p class="eyebrow">关于</p>
+          <h2>谁在做这个</h2>
+          <p class="sec-sub">没有公司、没有团队、没有客服工单。</p>
+        </div>
+        <div class="legal-body">
+          <p>这个工具是给「手机被远程控制、装了后门、自己又说不清哪里出了问题」的人用的。前提很朴素：你手里有一台手机，它已经不太听你的话了。</p>
+          <p>所以它不联网、不注册、不上传设备信息。电脑端全程离线；安卓端只在启动时拉一份带签名的特征词表，拉不到就用内置那份，不会因为断网而失效。</p>
+          <p>做它的人不是安全公司，就是一个总被亲戚朋友叫去修手机的人。界面尽量只留一条路：插上线，按下去，看结果。没有会员、没有引导页、没有「升级解锁」。</p>
+        </div>
+        <div class="page-back">
+          <a class="btn btn-ghost" href="#home" data-nav="home">返回首页</a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== 视图：开源证书 ==================== -->
+  <div class="view" data-view="license">
+    <section class="section page-block">
+      <div class="wrap">
+        <div class="sec-head">
+          <p class="eyebrow">许可</p>
+          <h2>来源与许可</h2>
+          <p class="sec-sub">用了什么、没用什么，都写在这里。</p>
+        </div>
+        <div class="legal-body">
+          <p>本项目基于 Android 官方 ADB 协议自研实现，没有引入第三方闭源组件，也没有堆第三方 UI 库——客户端和这个网页都不依赖外部 CDN。</p>
+          <p>主机端（电脑端、救机桥）的源码在 github.com/to701/rescue-kit，按仓库内的许可证使用。图标与字体为自制或系统自带。</p>
+          <p>热更规则包只有词表数据，用 RSA-2048 验签通过才生效，不接受任何可执行代码，签名私钥不在仓库里。</p>
+          <p>本页文字、截图与安装包的著作权归作者所有，©2026。</p>
+        </div>
+        <div class="page-back">
+          <a class="btn btn-ghost" href="#home" data-nav="home">返回首页</a>
+        </div>
+      </div>
+    </section>
+  </div>
+
   <!-- ==================== 视图二：下载区 ==================== -->
   <div class="view" data-view="download">
 
@@ -1583,20 +1642,10 @@
       </ul>
     </div>
 
-    <!-- 关于我们 / 开源证书 -->
-    <div class="legal-cards">
-      <section class="legal-card">
-        <h3>关于我们</h3>
-        <p>这个工具是给「手机被远程控制、装了后门、自己又说不清哪里出了问题」的人用的。不联网、不注册、不上传设备信息：电脑端全程离线，安卓端只在启动时拉一份带签名的特征词表，拉不到就用内置那份。做它的人不是安全公司，就是一个总被亲戚朋友叫去修手机的人。</p>
-      </section>
-      <section class="legal-card">
-        <h3>开源证书</h3>
-        <p>基于 Android 官方 ADB 协议自研实现，没有引入第三方闭源组件，也没堆第三方 UI 库。主机端（电脑端、救机桥）源码在 github.com/to701/rescue-kit，按仓库里的许可证使用。图标与字体为自制或系统自带。热更规则包只有词表，RSA-2048 验签通过才生效，不接受任何可执行代码。</p>
-      </section>
-    </div>
-
     <div class="foot-legal">
       <span class="foot-cr">©2026</span>
+      <a href="#about" data-nav="about">关于我们</a>
+      <a href="#license" data-nav="license">开源证书</a>
     </div>
   </div>
 </footer>
@@ -1652,8 +1701,10 @@
     root.style.scrollBehavior = prev;
   }
 
+  var VIEWS = ['home', 'download', 'about', 'license'];
   function currentName() {
-    return location.hash.replace('#', '') === 'download' ? 'download' : 'home';
+    var h = location.hash.replace('#', '');
+    return VIEWS.indexOf(h) >= 0 ? h : 'home';
   }
 
   function setHash(name) {
@@ -1666,7 +1717,7 @@
   }
 
   function showView(name, updateHistory) {
-    if (name !== 'download') name = 'home';
+    if (VIEWS.indexOf(name) < 0) name = 'home';
 
     var cur = document.querySelector('.view.is-active');
     if (cur && cur.getAttribute('data-view') === name) {
@@ -1681,10 +1732,11 @@
     if (!next) return;
 
     next.classList.add('is-active');
+    document.body.setAttribute('data-view', name);
     next.classList.remove('view-enter', 'from-right', 'from-left');
     void next.offsetWidth;
     next.classList.add('view-enter');
-    next.classList.add(prevName === 'home' && name === 'download' ? 'from-right' : 'from-left');
+    next.classList.add(name === 'home' ? 'from-left' : 'from-right');
 
     // 跨页时底部绿块瞬移到位再淡回来，不横穿整条
     if (glider) {
@@ -1755,8 +1807,9 @@
 
   // 初始视图
   var initial = currentName();
-  if (initial === 'download') {
-    showView('download', false);
+  document.body.setAttribute('data-view', initial);
+  if (initial !== 'home') {
+    showView(initial, false);
   } else {
     navLinks.forEach(function (a) {
       a.classList.toggle('is-active', a.getAttribute('data-nav') === 'home');
@@ -1796,7 +1849,7 @@
     if (!force && Date.now() < lockUntil) return;
     var active = document.querySelector('.view.is-active');
     var name = active ? active.getAttribute('data-view') : 'home';
-    if (name === 'download') { mbarOn('download'); return; }
+    if (name !== 'home') { mbarOn('download'); return; }
 
     // 用元素当前相对视口的位置判断，比累加 offsetTop 抗布局变化
     var faq = document.getElementById('faq');
