@@ -71,6 +71,11 @@
     from{opacity:0;transform:translateY(10px)}
     to{opacity:1;transform:none}
   }
+  /* 跨页切换给个方向感：进下载页从右边来，回首页从左边来 */
+  @keyframes viewInRight{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+  @keyframes viewInLeft{from{opacity:0;transform:translateX(-26px)}to{opacity:1;transform:none}}
+  .view-enter.from-right{animation:viewInRight .44s var(--ease)}
+  .view-enter.from-left{animation:viewInLeft .44s var(--ease)}
 
   /* ---------- 导航 ---------- */
   .nav{
@@ -890,6 +895,8 @@
                height .2s var(--ease), opacity .18s var(--ease);
   }
   .mbar-glider.is-live{opacity:1}
+  /* 跨页时位置是瞬变的，硬滑一条会像“从左窜出去又从右边冒出来”，所以淡一下 */
+  .mbar-glider.is-swap{opacity:0;transition:opacity .1s ease-out}
 
   /* 干掉手机浏览器默认的蓝色点击高亮和长按菜单，换成自己的绿色按压反馈 */
   html, body { -webkit-tap-highlight-color: transparent; }
@@ -1529,15 +1536,30 @@
       return;
     }
 
+    var prevName = cur ? cur.getAttribute('data-view') : 'home';
     if (cur) cur.classList.remove('is-active');
 
     var next = document.querySelector('.view[data-view="' + name + '"]');
     if (!next) return;
 
     next.classList.add('is-active');
-    next.classList.remove('view-enter');
+    next.classList.remove('view-enter', 'from-right', 'from-left');
     void next.offsetWidth;
     next.classList.add('view-enter');
+    next.classList.add(prevName === 'home' && name === 'download' ? 'from-right' : 'from-left');
+
+    // 跨页时底部绿块瞬移到位再淡回来，不横穿整条
+    if (glider) {
+      glider.classList.add('is-swap');
+      var keep = glider.style.transition;
+      glider.style.transition = 'none';   // 位置直接落位，不做横穿
+      mbarOn(pendingId || 'download');
+      void glider.offsetWidth;            // 逼浏览器立刻应用
+      glider.style.transition = keep;
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () { glider.classList.remove('is-swap'); });
+      });
+    }
 
     jumpTop();
     // 视图切成可见后直接补齐，避免依赖 IntersectionObserver 的时机
@@ -1565,7 +1587,9 @@
 
     if (nav) {
       e.preventDefault();
+      pendingId = (id && id !== nav) ? id : null;
       showView(nav, true);
+      pendingId = null;
       if (target && id !== nav) {
         setTimeout(function () {
           target.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1629,9 +1653,9 @@
     }
   }
 
-  function syncMbar() {
+  function syncMbar(force) {
     if (!mbarLinks.length) return;
-    if (Date.now() < lockUntil) return;
+    if (!force && Date.now() < lockUntil) return;
     var active = document.querySelector('.view.is-active');
     var name = active ? active.getAttribute('data-view') : 'home';
     if (name === 'download') { mbarOn('download'); return; }
@@ -1646,6 +1670,7 @@
   }
 
   var lockUntil = 0;
+  var pendingId = null;   // 这点击想去的区块，跨页落位以它为准
   window.addEventListener('scroll', function () {
     if (Date.now() < lockUntil) return; // 点击后的平滑滚动期间，以点击意图为准
     syncMbar();
