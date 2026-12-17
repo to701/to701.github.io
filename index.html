@@ -295,7 +295,7 @@ button{font:inherit}
     if (!map) return;
     Array.prototype.forEach.call(document.querySelectorAll('.dl'), function (el) {
       var n = map[el.getAttribute('data-k')];
-      if (typeof n === 'number' && n > 0) el.innerHTML = '已下载 <b>' + fmt(n) + '</b> 次';
+      if (typeof n === 'number') el.innerHTML = '已下载 <b>' + fmt(n) + '</b> 次';
     });
   }
 
