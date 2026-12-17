@@ -6,6 +6,7 @@
 <meta name="color-scheme" content="dark">
 <title>救机工具箱 — 手机被人操控了，一根线救回来</title>
 <style>
+  :root{color-scheme:dark}
   :root{
     --bg:#06080b;
     --text:#e9eef2;
@@ -848,17 +849,16 @@
       radial-gradient(700px 460px at 6% 4%, rgba(0,229,255,0.07), transparent 70%),
       radial-gradient(620px 420px at 50% 100%, rgba(255,82,82,0.05), transparent 72%);
   }
-  @supports ((-webkit-background-clip:text) or (background-clip:text)){
-    h1{
-      background-image:linear-gradient(135deg,#ffffff 26%,#b6ffe4 64%,#5ff0ff 98%);
-      -webkit-background-clip:text;
-      background-clip:text;
-      color:transparent;
-      -webkit-text-fill-color:transparent;
-    }
+  /* 标题改成不透明实色：QQ / 微信内置浏览器会「判定支持 background-clip:text 但渲染不出」，
+     那样文字变透明、透出深绿背景，看起来就是整个标题变色 */
+  h1{
+    color:#f6fffc !important;
+    -webkit-text-fill-color:#f6fffc !important;
+    background:none !important;
+    text-shadow:0 0 34px rgba(0,209,127,0.16);
   }
   .btn-primary{
-    background:linear-gradient(135deg,#00d17f,#00a866);
+    background:#00cd7c;
     border-color:rgba(0,229,255,0.18);
     color:#04120e;
     box-shadow:0 12px 30px -12px rgba(0,200,83,0.55),
@@ -922,8 +922,30 @@
     .btn:active { box-shadow: 0 4px 14px -8px rgba(0,200,83,.5); }
     .mbar a:active { opacity: .82; }
   }
+
+  /* ---------- QQ / 微信 / 国产内核兜底：它们会自己压暗颜色，这里给一套更亮的实色 ---------- */
+  .in-app .card, .in-app .dl-card, .in-app .panel, .in-app .mbar, .in-app .nav,
+  .in-app .hero-card, .in-app .log {
+    background:rgba(13,20,17,0.96) !important;
+    -webkit-backdrop-filter:none !important;
+    backdrop-filter:none !important;
+  }
+  .in-app p, .in-app .sub, .in-app .muted, .in-app .foot, .in-app small, .in-app .meta {
+    color:#c9d6d0 !important;
+  }
+  .in-app .btn-primary { background:#12e08b !important; color:#04231a !important; }
+  .in-app .mbar a.is-on { color:#00261a !important; font-weight:700 !important; }
+  .in-app h1, .in-app h2, .in-app h3 { -webkit-text-fill-color:currentColor !important; }
 </style>
 <script>document.documentElement.classList.add('js');</script>
+<script>
+(function(){
+  var ua = navigator.userAgent || '';
+  if (/MQQBrowser|QQ\/|MicroMessenger|WeChat|X5\/|UCBrowser|Quark|baiduboxapp|HuaweiBrowser|MiuiBrowser|VivoBrowser|HeyTapBrowser/i.test(ua)) {
+    document.documentElement.className += ' in-app';
+  }
+})();
+</script>
 </head>
 <body>
 
