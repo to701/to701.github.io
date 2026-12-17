@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>救机工具箱 — 手机被人操控了，一根线救回来</title>
+<style>
+  :root{
+    --bg:#06080b;
+    --text:#e9eef2;
+    --text-dim:#93a2ad;
+    --text-faint:#6a7682;
+    --line:rgba(255,255,255,0.075);
+    --line-strong:rgba(255,255,255,0.14);
+    --accent:#4fd6e8;
+    --accent-soft:rgba(79,214,232,0.11);
+    --red:#e2604f;
+    --red-soft:rgba(226,96,79,0.11);
+    --ease:cubic-bezier(0.22,1,0.36,1);
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  }
+
+  *,*::before,*::after{box-sizing:border-box}
+
+  html{
+    -webkit-text-size-adjust:100%;
+    scroll-behavior:smooth;
+  }
+
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    font-size:16px;
+    line-height:1.7;
+    color:var(--text);
+    background-color:var(--bg);
+    background-image:
+      radial-gradient(900px 560px at 74% 0%, rgba(72,158,186,0.09), transparent 68%),
+      radial-gradient(700px 420px at 8% 0%, rgba(52,120,150,0.05), transparent 70%);
+    background-repeat:no-repeat;
+    background-size:100% 1100px, 100% 1100px;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    overflow-x:hidden;
+  }
+
+  ::selection{background:rgba(79,214,232,0.22);color:#fff}
+
+  :focus{outline:none}
+  :focus-visible{
+    outline:1px solid rgba(233,238,242,0.38);
+    outline-offset:3px;
+    border-radius:10px;
+  }
+
+  .wrap{
+    width:100%;
+    max-width:1180px;
+    margin:0 auto;
+    padding:0 24px;
+  }
+
+  section[id]{scroll-margin-top:88px}
+
+  /* ---------- 视图（主页 / 下载区） ---------- */
+  .view{display:none}
+  .view.is-active{display:block}
+  .view-enter{animation:viewIn .5s var(--ease)}
+  @keyframes viewIn{
+    from{opacity:0;transform:translateY(10px)}
+    to{opacity:1;transform:none}
+  }
+
+  /* ---------- 导航 ---------- */
+  .nav{
+    position:sticky;
+    top:0;
+    z-index:60;
+    background:rgba(8,11,15,0.62);
+    backdrop-filter:blur(18px) saturate(150%);
+    -webkit-backdrop-filter:blur(18px) saturate(150%);
+    border-bottom:1px solid rgba(255,255,255,0.07);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.06);
+  }
+  .nav-inner{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:24px;
+    height:64px;
+  }
+  .brand{
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+    color:var(--text);
+    text-decoration:none;
+    font-weight:600;
+    font-size:15.5px;
+    letter-spacing:0.01em;
+    transition:color .5s var(--ease);
+  }
+  .ph-mark{
+    flex:none;
+    display:grid;
+    place-items:center;
+    width:30px;
+    height:30px;
+    border-radius:9px;
+    border:1px dashed rgba(255,255,255,0.2);
+    background:repeating-linear-gradient(135deg, rgba(255,255,255,0.055) 0 5px, transparent 5px 10px);
+    color:var(--text-faint);
+    font-size:9px;
+    line-height:1;
+    transition:border-color .5s var(--ease), background .5s var(--ease);
+  }
+  .brand:hover .ph-mark{border-color:rgba(255,255,255,0.34)}
+
+  .nav-links{
+    display:flex;
+    align-items:center;
+    gap:28px;
+    margin-left:auto;
+  }
+  .nav-link{
+    position:relative;
+    color:var(--text-dim);
+    text-decoration:none;
+    font-size:14.5px;
+    padding:6px 2px;
+    transition:color .5s var(--ease);
+  }
+  .nav-link::after{
+    content:"";
+    position:absolute;
+    left:0;right:0;bottom:0;
+    height:1px;
+    background:var(--accent);
+    opacity:.85;
+    transform:scaleX(0);
+    transform-origin:left center;
+    transition:transform .5s var(--ease);
+  }
+  .nav-link:hover{color:var(--text)}
+  .nav-link:hover::after,
+  .nav-link.is-active::after{transform:scaleX(1)}
+  .nav-link.is-active{color:var(--text)}
+
+  /* ---------- 按钮 ---------- */
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:9px;
+    padding:14px 24px;
+    border-radius:12px;
+    font-size:15px;
+    font-weight:600;
+    letter-spacing:0.01em;
+    text-decoration:none;
+    cursor:pointer;
+    border:1px solid transparent;
+    transition:transform .45s var(--ease), background .45s var(--ease),
+               border-color .45s var(--ease), box-shadow .45s var(--ease),
+               color .45s var(--ease);
+  }
+  .btn-primary{
+    background:var(--accent);
+    color:#04171c;
+    box-shadow:0 10px 28px -18px rgba(79,214,232,0.6);
+  }
+  .btn-primary:hover{
+    transform:translateY(-2px);
+    box-shadow:0 18px 40px -18px rgba(79,214,232,0.8);
+  }
+  .btn-ghost{
+    background:rgba(255,255,255,0.035);
+    color:var(--text);
+    border-color:var(--line);
+  }
+  .btn-ghost:hover{
+    transform:translateY(-2px);
+    border-color:var(--line-strong);
+    background:rgba(255,255,255,0.065);
+  }
+  .btn-sm{padding:10px 18px;font-size:14.5px;border-radius:10px}
+
+  /* ---------- 首屏 ---------- */
+  .hero{padding:clamp(64px,10vw,116px) 0 clamp(60px,8vw,100px)}
+  .hero-grid{
+    display:grid;
+    grid-template-columns:1.14fr 0.86fr;
+    gap:clamp(32px,5vw,68px);
+    align-items:center;
+  }
+  .hero-tag{
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+    margin:0 0 26px;
+    font-size:14px;
+    letter-spacing:0.05em;
+    color:var(--text-faint);
+  }
+  .hero-tag::before{
+    content:"";
+    width:6px;height:6px;
+    border-radius:50%;
+    background:var(--accent);
+  }
+  h1{
+    margin:0;
+    font-size:clamp(2rem, 4.5vw, 4.15rem);
+    line-height:1.06;
+    font-weight:800;
+    letter-spacing:-0.025em;
+  }
+  .hero-lead{
+    margin:26px 0 36px;
+    max-width:46ch;
+    font-size:17px;
+    line-height:1.72;
+    color:var(--text-dim);
+  }
+  .hero-actions{
+    display:flex;
+    flex-wrap:wrap;
+    gap:14px;
+  }
+  .hero-note{
+    margin:24px 0 0;
+    font-size:14.5px;
+    color:var(--text-faint);
+    letter-spacing:0.01em;
+  }
+
+  /* 日志卡 */
+  .log{
+    border-radius:20px;
+    background:rgba(11,15,20,0.55);
+    backdrop-filter:blur(14px) saturate(135%);
+    -webkit-backdrop-filter:blur(14px) saturate(135%);
+    border:1px solid rgba(255,255,255,0.085);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.09), 0 34px 80px -40px rgba(0,0,0,0.95);
+    overflow:hidden;
+  }
+  .log-head{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:14px 18px;
+    border-bottom:1px solid rgba(255,255,255,0.07);
+  }
+  .log-dots{display:flex;gap:6px}
+  .log-dots i{
+    width:7px;height:7px;border-radius:50%;
+    background:rgba(255,255,255,0.15);
+  }
+  .log-title{
+    font-family:var(--mono);
+    font-size:12.5px;
+    letter-spacing:0.05em;
+    color:var(--text-faint);
+  }
+  .log-body{padding:18px}
+  .log-ph{
+    display:grid;
+    place-items:center;
+    gap:12px;
+    min-height:292px;
+    border-radius:14px;
+    border:1px dashed rgba(255,255,255,0.14);
+    background:repeating-linear-gradient(135deg, rgba(255,255,255,0.02) 0 10px, transparent 10px 20px);
+    color:var(--text-faint);
+    font-size:14px;
+    letter-spacing:0.04em;
+    text-align:center;
+    padding:20px;
+    transition:border-color .5s var(--ease);
+  }
+  .log-ph:hover{border-color:rgba(255,255,255,0.24)}
+  .log-ph svg{width:26px;height:26px;opacity:.55}
+  .log-lines{display:grid;gap:11px;font-family:var(--mono);font-size:12.5px;line-height:1.55}
+  .ll{display:flex;gap:9px;align-items:baseline;min-width:0}
+  .ll .t{color:var(--text-faint);flex:none}
+  .ll .m{color:var(--text-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ll .ok{color:var(--accent);flex:none}
+  .ll .no{color:var(--red);flex:none}
+  .shot img{width:100%;display:block;border-radius:14px;border:1px solid var(--line-strong)}
+  .log-foot{
+    padding:12px 18px;
+    border-top:1px solid rgba(255,255,255,0.06);
+    font-size:13px;
+    color:var(--text-faint);
+    letter-spacing:0.01em;
+  }
+
+  /* ---------- 数据条 ---------- */
+  .stats-band{
+    border-top:1px solid var(--line);
+    border-bottom:1px solid var(--line);
+  }
+  .stats{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+  }
+  .stat{
+    padding:34px 28px;
+    border-left:1px solid var(--line);
+  }
+  .stat:first-child{border-left:0;padding-left:0}
+  .stat-n{
+    font-size:clamp(2rem,3vw,2.7rem);
+    font-weight:700;
+    line-height:1.1;
+    letter-spacing:-0.035em;
+    font-variant-numeric:tabular-nums;
+  }
+  .stat-l{
+    margin-top:8px;
+    font-size:15px;
+    line-height:1.6;
+    color:var(--text-dim);
+  }
+
+  /* ---------- 通用区块 ---------- */
+  .section{padding:clamp(72px,9vw,118px) 0}
+  .sec-head{max-width:740px;margin-bottom:clamp(40px,5vw,58px)}
+  .eyebrow{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin:0 0 16px;
+    font-size:13px;
+    letter-spacing:0.18em;
+    color:var(--text-faint);
+  }
+  .eyebrow::before{
+    content:"";
+    width:18px;height:1px;
+    background:var(--accent);
+    opacity:.7;
+  }
+  h2{
+    margin:0 0 14px;
+    font-size:clamp(1.9rem,3.4vw,3rem);
+    line-height:1.14;
+    font-weight:700;
+    letter-spacing:-0.025em;
+  }
+  .sec-sub{
+    margin:0;
+    font-size:16.5px;
+    line-height:1.72;
+    color:var(--text-dim);
+    max-width:56ch;
+  }
+
+  /* ---------- 能力卡 ---------- */
+  .cards{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:18px;
+  }
+  .card{
+    height:100%;
+    display:flex;
+    flex-direction:column;
+    padding:26px 24px 28px;
+    border-radius:16px;
+    background:rgba(255,255,255,0.03);
+    backdrop-filter:blur(12px) saturate(130%);
+    -webkit-backdrop-filter:blur(12px) saturate(130%);
+    border:1px solid rgba(255,255,255,0.07);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.07);
+    transition:transform .5s var(--ease), border-color .5s var(--ease),
+               background .5s var(--ease), box-shadow .5s var(--ease);
+  }
+  .card:hover{
+    transform:translateY(-2px);
+    border-color:rgba(79,214,232,0.28);
+    background:rgba(255,255,255,0.048);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.1), 0 20px 44px -28px rgba(79,214,232,0.45);
+  }
+  .card-icon{
+    display:grid;
+    place-items:center;
+    width:42px;height:42px;
+    margin-bottom:20px;
+    border-radius:11px;
+    color:var(--accent);
+    background:var(--accent-soft);
+    border:1px solid rgba(79,214,232,0.16);
+  }
+  .card-icon svg{width:22px;height:22px}
+  .card h3{
+    margin:0 0 10px;
+    font-size:17px;
+    font-weight:650;
+    letter-spacing:-0.01em;
+  }
+  .card p{
+    margin:0;
+    font-size:15px;
+    line-height:1.72;
+    color:var(--text-dim);
+  }
+
+  /* ---------- 流程时间轴 ---------- */
+  .steps{
+    list-style:none;
+    margin:0;
+    padding:0;
+  }
+  .step{
+    position:relative;
+    padding:0 0 34px 64px;
+  }
+  .step:last-child{padding-bottom:0}
+  .step::before{
+    content:"";
+    position:absolute;
+    left:18px;
+    top:40px;
+    bottom:2px;
+    width:1px;
+    background:rgba(255,255,255,0.08);
+  }
+  .step:last-child::before{display:none}
+  .step-num{
+    position:absolute;
+    left:0;top:0;
+    width:38px;height:38px;
+    display:grid;
+    place-items:center;
+    border-radius:11px;
+    font-family:var(--mono);
+    font-size:13.5px;
+    font-weight:600;
+    color:var(--text-dim);
+    background:rgba(255,255,255,0.04);
+    border:1px solid rgba(255,255,255,0.09);
+    transition:border-color .5s var(--ease), color .5s var(--ease), background .5s var(--ease);
+  }
+  .step:hover .step-num{
+    border-color:rgba(79,214,232,0.36);
+    color:var(--accent);
+  }
+  .step--alert .step-num{
+    color:var(--red);
+    background:var(--red-soft);
+    border-color:rgba(226,96,79,0.38);
+  }
+  .step--alert:hover .step-num{
+    border-color:rgba(226,96,79,0.6);
+    color:var(--red);
+  }
+  .step--alert::before{
+    background:linear-gradient(180deg, rgba(226,96,79,0.45), rgba(255,255,255,0.08));
+  }
+  .step h3{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin:7px 0 6px;
+    font-size:17px;
+    font-weight:650;
+    letter-spacing:-0.01em;
+  }
+  .step p{
+    margin:0;
+    max-width:64ch;
+    font-size:15px;
+    line-height:1.72;
+    color:var(--text-dim);
+  }
+  .tag-first{
+    font-size:12px;
+    font-weight:600;
+    letter-spacing:0.03em;
+    padding:3px 9px;
+    border-radius:999px;
+    color:var(--red);
+    background:var(--red-soft);
+    border:1px solid rgba(226,96,79,0.3);
+  }
+
+  /* ---------- 电脑端 ---------- */
+  .shots{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:18px;
+  }
+  .shot{margin:0}
+  .shot-ph{
+    display:grid;
+    place-items:center;
+    gap:12px;
+    aspect-ratio:16/10;
+    border-radius:14px;
+    border:1px dashed rgba(255,255,255,0.13);
+    background:repeating-linear-gradient(135deg, rgba(255,255,255,0.018) 0 10px, transparent 10px 20px);
+    color:var(--text-faint);
+    font-size:14px;
+    letter-spacing:0.04em;
+    transition:border-color .5s var(--ease);
+  }
+  .shot:hover .shot-ph{border-color:rgba(79,214,232,0.28)}
+  .shot-ph svg{width:24px;height:24px;opacity:.6}
+  .shot figcaption{
+    margin-top:12px;
+    font-size:14.5px;
+    line-height:1.6;
+    color:var(--text-dim);
+  }
+
+  /* ---------- 下载 ---------- */
+  .dl-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+    gap:18px;
+  }
+  .dl-card{
+    display:flex;
+    flex-direction:column;
+    height:100%;
+    padding:28px;
+    border-radius:18px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0.018));
+    border:1px solid rgba(255,255,255,0.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.07);
+    transition:transform .5s var(--ease), border-color .5s var(--ease), box-shadow .5s var(--ease);
+  }
+  .dl-card:hover{
+    transform:translateY(-2px);
+    border-color:rgba(79,214,232,0.3);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.1), 0 22px 46px -28px rgba(79,214,232,0.45);
+  }
+  .dl-head{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin-bottom:14px;
+  }
+  .dl-head svg{width:20px;height:20px;color:var(--accent)}
+  .dl-head h3{margin:0;font-size:17px;font-weight:650;letter-spacing:-0.01em}
+  .dl-meta{
+    margin:0 0 22px;
+    font-size:15px;
+    line-height:1.7;
+    color:var(--text-dim);
+    flex:1;
+  }
+  .dl-card .btn{align-self:flex-start}
+  .dl-grid--two{grid-template-columns:repeat(2,1fr)}
+  .dl-grid--three{grid-template-columns:repeat(3,1fr);gap:14px}
+  @media (max-width:1024px){
+    .dl-grid--three{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:640px){
+    .dl-grid--three{grid-template-columns:1fr}
+  }
+  .dl-hash{
+    margin:18px 0 0;
+    font-family:var(--mono);
+    font-size:12.5px;
+    line-height:1.7;
+    color:var(--text-faint);
+    word-break:break-all;
+  }
+  .dl-note{
+    margin:22px 0 0;
+    font-size:14.5px;
+    line-height:1.7;
+    color:var(--text-faint);
+  }
+
+  /* ---------- 双栏面板 ---------- */
+  .split{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:18px;
+  }
+  .panel{
+    padding:30px 28px;
+    border-radius:18px;
+    background:rgba(255,255,255,0.026);
+    border:1px solid rgba(255,255,255,0.07);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.06);
+    transition:border-color .5s var(--ease), transform .5s var(--ease);
+  }
+  .panel:hover{transform:translateY(-2px);border-color:var(--line-strong)}
+  .panel h3{
+    margin:0 0 20px;
+    font-size:16px;
+    font-weight:650;
+    letter-spacing:0.02em;
+    color:var(--text);
+  }
+  .panel--safe h3{color:var(--accent)}
+  .panel ul{list-style:none;margin:0;padding:0}
+  .panel li{
+    position:relative;
+    padding-left:20px;
+    margin-bottom:16px;
+    font-size:15px;
+    line-height:1.7;
+    color:var(--text-dim);
+  }
+  .panel li:last-child{margin-bottom:0}
+  .panel li::before{
+    content:"";
+    position:absolute;
+    left:0;top:9px;
+    width:7px;height:7px;
+    border-radius:2px;
+    background:rgba(255,255,255,0.16);
+  }
+  .panel--safe li::before{background:rgba(79,214,232,0.55)}
+  .panel li b{color:var(--text);font-weight:600}
+
+  /* ---------- FAQ ---------- */
+  .faq{max-width:860px}
+  .faq-item{border-bottom:1px solid var(--line)}
+  .faq-item:first-child{border-top:1px solid var(--line)}
+  .faq-q{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:24px;
+    width:100%;
+    padding:22px 0;
+    background:none;
+    border:0;
+    color:var(--text);
+    font-family:inherit;
+    font-size:16.5px;
+    font-weight:550;
+    line-height:1.6;
+    text-align:left;
+    cursor:pointer;
+    transition:color .5s var(--ease);
+  }
+  .faq-q:hover{color:var(--accent)}
+  .faq-ico{
+    flex:none;
+    display:grid;
+    place-items:center;
+    width:26px;height:26px;
+    border-radius:8px;
+    border:1px solid var(--line);
+    color:var(--text-dim);
+    transition:transform .5s var(--ease), border-color .5s var(--ease), color .5s var(--ease);
+  }
+  .faq-ico svg{width:14px;height:14px}
+  .faq-item.open .faq-ico{
+    transform:rotate(45deg);
+    border-color:rgba(79,214,232,0.4);
+    color:var(--accent);
+  }
+  .faq-a{
+    display:grid;
+    grid-template-rows:0fr;
+    transition:grid-template-rows .5s var(--ease);
+  }
+  .faq-a-in{overflow:hidden}
+  .faq-a p{
+    margin:0 0 24px;
+    padding-right:44px;
+    font-size:15.5px;
+    line-height:1.75;
+    color:var(--text-dim);
+    opacity:0;
+    transform:translateY(-6px);
+    transition:opacity .45s var(--ease) .06s, transform .45s var(--ease) .06s;
+  }
+  .faq-item.open .faq-a{grid-template-rows:1fr}
+  .faq-item.open .faq-a p{opacity:1;transform:none}
+
+  /* ---------- 页脚 ---------- */
+  .footer{
+    border-top:1px solid var(--line);
+    padding:clamp(40px,5vw,56px) 0 clamp(48px,6vw,72px);
+  }
+  .footer-top{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    margin-bottom:24px;
+  }
+  .footer-brand{
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+    font-size:15px;
+    font-weight:600;
+    color:var(--text);
+  }
+  .footer-ver{
+    margin:0;
+    font-size:14.5px;
+    color:var(--text-faint);
+    letter-spacing:0.02em;
+  }
+  .footer-note{
+    margin:0;
+    max-width:84ch;
+    font-size:14.5px;
+    line-height:1.8;
+    color:var(--text-faint);
+  }
+
+  /* ---------- 滚动淡入 ---------- */
+  .js .reveal{
+    opacity:0;
+    transform:translateY(18px);
+    transition:opacity .6s var(--ease), transform .6s var(--ease);
+  }
+  .js .reveal.in{opacity:1;transform:none}
+
+  /* 首屏元素入场 */
+  .rise{
+    opacity:0;
+    transform:translateY(16px);
+    animation:riseIn .7s var(--ease) forwards;
+    animation-delay:var(--d,0s);
+  }
+  .rise.rise-done{animation:none;opacity:1;transform:none}
+  @keyframes riseIn{to{opacity:1;transform:none}}
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width:900px){
+    .hero-grid{grid-template-columns:1fr;gap:48px}
+    .cards{grid-template-columns:repeat(2,1fr)}
+    .shots{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:760px){
+    .stats{grid-template-columns:1fr 1fr}
+    .stat{padding:24px 20px 24px 0;border-left:0}
+    .stat:nth-child(2n){padding-left:20px;border-left:1px solid var(--line)}
+    .stat:nth-child(n+3){border-top:1px solid var(--line)}
+  }
+  @media (max-width:640px){
+    .wrap{padding:0 18px}
+    .cards{grid-template-columns:1fr}
+    .shots{grid-template-columns:1fr}
+    .dl-grid{grid-template-columns:1fr}
+    .split{grid-template-columns:1fr}
+    .step{padding-left:54px}
+    .step::before{left:18px}
+    .faq-a p{padding-right:0}
+  }
+  @media (max-width:600px){
+    .brand-name{display:none}
+    .nav-links{gap:20px}
+    .nav-link{font-size:14.5px}
+    .nav-cta{display:none}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{
+      animation-duration:.01ms !important;
+      animation-iteration-count:1 !important;
+      transition-duration:.01ms !important;
+    }
+    html{scroll-behavior:auto}
+  }
+
+  /* ================= 三端视图：手机 / 平板 / 电脑 ================= */
+  /* 平板（竖拿 iPad、小笔记本）：英雄区单列、内容两列、截图两列 */
+  @media (min-width:768px) and (max-width:1024px){
+    .wrap{padding:0 26px}
+    .hero{padding:56px 0 48px}
+    .hero-grid{grid-template-columns:1fr;gap:34px}
+    .hero-lead{max-width:none;font-size:16.5px}
+    .section{padding:64px 0}
+    .sec-head{margin-bottom:34px}
+    .cards{grid-template-columns:repeat(2,1fr);gap:14px}
+    .shots{grid-template-columns:repeat(2,1fr);gap:14px}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .dl-grid--two{grid-template-columns:1fr}
+    .split{grid-template-columns:1fr;gap:26px}
+    .nav-links{gap:22px}
+  }
+  /* 手机：单列、按钮整行、底部常驻操作条 */
+  @media (max-width:700px){
+    .wrap{padding:0 18px}
+    .nav-inner{height:56px;gap:14px}
+    .nav-link{font-size:14px}
+    .hero{padding:36px 0 34px}
+    .hero-tag{font-size:12px;padding:6px 12px}
+    .hero h1{font-size:clamp(25px,7.6vw,32px);line-height:1.28}
+    .hero-lead{font-size:15px;line-height:1.75}
+    .hero-actions{display:grid;gap:10px}
+    .hero-actions .btn{width:100%;justify-content:center}
+    .log-lines{font-size:11px;line-height:1.7}
+    .log-body{padding:14px}
+    .section{padding:46px 0}
+    .sec-head{margin-bottom:24px}
+    .sec-sub{font-size:14px}
+    .cards{gap:10px}
+    .card{padding:20px 18px 22px}
+    .stats{grid-template-columns:1fr 1fr}
+    .stat{padding:18px 14px}
+    .stat-n{font-size:24px}
+    .step{padding:18px 16px 18px 52px}
+    .shots{gap:12px}
+    .dl-card{padding:22px 18px}
+    .dl-meta{font-size:13px}
+    .split{gap:18px}
+    .panel{padding:20px 18px}
+    .faq-q{font-size:15px}
+    .footer{padding-bottom:84px}
+  }
+  /* 手机底部操作条 */
+  .mbar{display:none}
+  @media (max-width:700px){
+    .mbar{
+      display:flex;position:fixed;left:0;right:0;bottom:0;z-index:70;gap:9px;
+      padding:9px 14px calc(9px + env(safe-area-inset-bottom,0px));
+      background:rgba(8,11,15,.9);border-top:1px solid rgba(255,255,255,.08);
+      backdrop-filter:blur(16px) saturate(150%);
+      -webkit-backdrop-filter:blur(16px) saturate(150%);
+    }
+    .mbar a{
+      flex:1;text-align:center;padding:12px 8px;border-radius:12px;
+      font-size:14px;font-weight:500;text-decoration:none;
+    }
+    .mbar .m-main{background:var(--accent);color:#04120e}
+    .mbar .m-side{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:var(--text)}
+  }
+/* ============ 视觉微调（借用青绿玻璃调，结构与排版一律不动） ============ */
+  :root{
+    --accent:#00d17f;
+    --accent-soft:rgba(0,209,127,0.12);
+  }
+  ::selection{background:rgba(0,209,127,0.24);color:#fff}
+  body{
+    background-image:
+      radial-gradient(900px 560px at 74% 0%, rgba(0,200,83,0.14), transparent 68%),
+      radial-gradient(700px 460px at 6% 4%, rgba(0,229,255,0.07), transparent 70%),
+      radial-gradient(620px 420px at 50% 100%, rgba(255,82,82,0.05), transparent 72%);
+  }
+  @supports ((-webkit-background-clip:text) or (background-clip:text)){
+    h1{
+      background-image:linear-gradient(135deg,#ffffff 26%,#b6ffe4 64%,#5ff0ff 98%);
+      -webkit-background-clip:text;
+      background-clip:text;
+      color:transparent;
+      -webkit-text-fill-color:transparent;
+    }
+  }
+  .btn-primary{
+    background:linear-gradient(135deg,#00d17f,#00a866);
+    border-color:rgba(0,229,255,0.18);
+    color:#04120e;
+    box-shadow:0 12px 30px -12px rgba(0,200,83,0.55),
+               inset 0 1px 0 rgba(255,255,255,0.26);
+  }
+  .btn-primary:hover{
+    box-shadow:0 16px 38px -12px rgba(0,200,83,0.72),
+               inset 0 1px 0 rgba(255,255,255,0.32);
+  }
+  .card,.dl-card,.panel,.step,.stat{
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.08),
+               0 20px 44px -30px rgba(0,0,0,0.95);
+  }
+  .card:hover,.dl-card:hover{
+    border-color:rgba(0,209,127,0.36);
+    background:rgba(0,209,127,0.045);
+  }
+  .stat-n{color:#4ef0a8}
+  .mbar .m-main{background:linear-gradient(135deg,#00d17f,#00a866);color:#04120e}
+</style>
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#home" data-nav="home">
+      <span class="ph-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></span>
+      <span class="brand-name">救机工具箱</span>
+    </a>
+    <nav class="nav-links" aria-label="主导航">
+      <a class="nav-link is-active" href="#home" data-nav="home">主页</a>
+      <a class="nav-link" href="#download" data-nav="download">下载</a>
+    </nav>
+    <a class="btn btn-primary btn-sm nav-cta" href="#download" data-nav="download">下载 v6.9.5</a>
+  </div>
+</header>
+
+<main>
+
+  <!-- ==================== 视图一：主页 ==================== -->
+  <div class="view is-active" data-view="home">
+
+    <!-- 首屏 -->
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="hero-tag rise" style="--d:.05s">安卓 · 免 root · 需开启 USB 调试</p>
+          <h1 class="rise" style="--d:.12s">手机被人操控了，<br>一根线救回来</h1>
+          <p class="hero-lead rise" style="--d:.2s">手机被远程控制、装了后门的时候，插上数据线，电脑端按顺序切断对方的操控链路。电脑端全程不联网；安卓端启动时只拉一份特征词清单，验签通过才用，拉不到就退回内置那份。</p>
+          <div class="hero-actions rise" style="--d:.28s">
+            <a class="btn btn-primary" href="#download" data-nav="download">去下载区</a>
+            <a class="btn btn-ghost" href="#flow">看八步流程</a>
+          </div>
+          <p class="hero-note rise" style="--d:.36s">安卓 8 以上 · 电脑端 46 MB · 手机端 10.3 MB · 没电脑也能用另一台手机救 · 无账号、无遥测</p>
+        </div>
+
+        <div class="hero-card rise" style="--d:.22s">
+          <div class="log">
+            <div class="log-head">
+              <span class="log-dots"><i></i><i></i><i></i></span>
+              <span class="log-title">急救日志 · 设备 3a1f:9c2e</span>
+            </div>
+            <div class="log-body">
+              <div class="log-lines">
+                <div class="ll"><span class="t">21:04:01</span><span class="m">adb disconnect</span><span class="ok">✓</span></div>
+                <div class="ll"><span class="t">21:04:03</span><span class="m">svc wifi disable</span><span class="ok">✓</span></div>
+                <div class="ll"><span class="t">21:04:04</span><span class="m">settings put secure enabled_accessibility_services null</span></div>
+                <div class="ll"><span class="t">21:04:04</span><span class="m">无障碍授权已清空</span><span class="ok">✓</span></div>
+                <div class="ll"><span class="t">21:04:05</span><span class="m">dpm remove-active-admin · 被系统拒绝</span><span class="no">✕</span></div>
+                <div class="ll"><span class="t">21:04:06</span><span class="m">pm disable-user com.xxx.remote</span><span class="ok">✓</span></div>
+                <div class="ll"><span class="t">21:04:08</span><span class="m">复检 12 项 · 风险 3 → 0</span><span class="ok">✓</span></div>
+                <div class="ll"><span class="t">21:04:08</span><span class="m">急救完成，可导出报告</span></div>
+              </div>
+            </div>
+            <div class="log-foot">示意 —— 实际输出随设备与系统版本略有差异</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 数据条 -->
+    <section class="stats-band">
+      <div class="wrap">
+        <div class="stats reveal">
+          <div class="stat">
+            <div class="stat-n">8</div>
+            <div class="stat-l">步标准处置流程</div>
+          </div>
+          <div class="stat">
+            <div class="stat-n">12</div>
+            <div class="stat-l">项可撤销的权限与开关</div>
+          </div>
+          <div class="stat">
+            <div class="stat-n">0 上传</div>
+            <div class="stat-l">设备数据不出本机</div>
+          </div>
+          <div class="stat">
+            <div class="stat-n">v6.9.5</div>
+            <div class="stat-l">当前版本</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 能力 -->
+    <section id="features" class="section">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <p class="eyebrow">能力</p>
+          <h2>它具体能做什么</h2>
+          <p class="sec-sub">没有云端、没有账户，所有动作都发生在你的电脑和手机之间。</p>
+        </div>
+
+        <div class="cards">
+          <div class="reveal" style="transition-delay:.04s">
+            <article class="card">
+              <div class="card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9.5 14.5l-2.2 2.2a3.6 3.6 0 0 1-5.1-5.1l2.2-2.2"/>
+                  <path d="M14.5 9.5l2.2-2.2a3.6 3.6 0 0 1 5.1 5.1l-2.2 2.2"/>
+                  <path d="M9.5 14.5l5-5"/>
+                </svg>
+              </div>
+              <h3>一键切断</h3>
+              <p>按预设顺序执行断网、停止应用、清空无障碍服务。中间不需要你敲命令，也不需要翻文档。</p>
+            </article>
+          </div>
+
+          <div class="reveal" style="transition-delay:.08s">
+            <article class="card">
+              <div class="card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="10.5" cy="10.5" r="6.5"/>
+                  <path d="M15.5 15.5L21 21"/>
+                </svg>
+              </div>
+              <h3>找出可疑项</h3>
+              <p>列出第三方应用、已启用的无障碍服务和设备管理器。可疑的会标出来，去留由你决定。</p>
+            </article>
+          </div>
+
+          <div class="reveal" style="transition-delay:.12s">
+            <article class="card">
+              <div class="card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="4.5" r="2"/>
+                  <path d="M5 8.5h14"/>
+                  <path d="M12 8.5v5.5"/>
+                  <path d="M9 21l3-7 3 7"/>
+                </svg>
+              </div>
+              <h3>清空无障碍服务</h3>
+              <p>远程控制类后门大多挂在无障碍权限上。工具箱会逐个关闭，并把结果回显给你看。</p>
+            </article>
+          </div>
+
+          <div class="reveal" style="transition-delay:.04s">
+            <article class="card">
+              <div class="card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3l7.5 2.8V12c0 4.6-3.1 7.9-7.5 9.5C7.6 19.9 4.5 16.6 4.5 12V5.8z"/>
+                  <path d="M9 12l2.2 2.2L15.2 10"/>
+                </svg>
+              </div>
+              <h3>撤销设备管理器</h3>
+              <p>去掉可疑应用的管理员权限，让它没法在被卸载之后再自己装回来。</p>
+            </article>
+          </div>
+
+          <div class="reveal" style="transition-delay:.08s">
+            <article class="card">
+              <div class="card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 3H7.5A1.5 1.5 0 0 0 6 4.5v15A1.5 1.5 0 0 0 7.5 21h9a1.5 1.5 0 0 0 1.5-1.5V7z"/>
+                  <path d="M14 3v4h4"/>
+                  <path d="M9 12h6"/>
+                  <path d="M9 16h4"/>
+                </svg>
+              </div>
+              <h3>导出处置记录</h3>
+              <p>每次操作生成一份本地文本日志，改了什么都记着，方便自己核对，或交给维修人员看。</p>
+            </article>
+          </div>
+
+          <div class="reveal" style="transition-delay:.12s">
+            <article class="card">
+              <div class="card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"/>
+                  <path d="M5.6 5.6l12.8 12.8"/>
+                </svg>
+              </div>
+              <h3>全程离线</h3>
+              <p>程序、规则库、日志都在本机。飞行模式下也能完成整套处置，不向任何地址发请求。</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 流程 -->
+    <section id="flow" class="section">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <p class="eyebrow">流程</p>
+          <h2>从插线到断开，八步</h2>
+          <p class="sec-sub">前两步是断链路，先做。剩下的可以慢慢排查，每一步都要你确认。</p>
+        </div>
+
+        <ol class="steps">
+          <li class="step step--alert reveal" style="transition-delay:.02s">
+            <div class="step-num">01</div>
+            <h3>断掉网络 <span class="tag-first">先做</span></h3>
+            <p>关掉 Wi‑Fi 和移动数据，顺手把无线调试也关掉。对方失去回传通道，也没法再下发新指令。</p>
+          </li>
+          <li class="step step--alert reveal" style="transition-delay:.04s">
+            <div class="step-num">02</div>
+            <h3>断开 ADB <span class="tag-first">先做</span></h3>
+            <p>关闭 USB 调试与无线调试，撤销已授权的电脑。对方通过 ADB 的连接到此为止。</p>
+          </li>
+          <li class="step reveal" style="transition-delay:.06s">
+            <div class="step-num">03</div>
+            <h3>清空无障碍</h3>
+            <p>远程操作类后门九成挂在这上面。把已启用的无障碍服务逐个关掉，屏幕的基本控制权就回来了。</p>
+          </li>
+          <li class="step reveal" style="transition-delay:.08s">
+            <div class="step-num">04</div>
+            <h3>关掉常开 VPN</h3>
+            <p>有些远控会挂一条常开的 VPN 转发流量。断开它，对方就没了隐蔽的回传通道。</p>
+          </li>
+          <li class="step reveal" style="transition-delay:.10s">
+            <div class="step-num">05</div>
+            <h3>撤销设备管理器</h3>
+            <p>去掉可疑应用的管理员权限，避免它被卸载后又自己装回来。</p>
+          </li>
+          <li class="step reveal" style="transition-delay:.12s">
+            <div class="step-num">06</div>
+            <h3>禁用未知来源</h3>
+            <p>把「允许安装未知来源应用」关掉，堵住对方再次投递安装包的入口。</p>
+          </li>
+          <li class="step reveal" style="transition-delay:.14s">
+            <div class="step-num">07</div>
+            <h3>强停远控类应用</h3>
+            <p>把命中的远控类应用强制停止并停用，不删数据，随时能恢复。</p>
+          </li>
+          <li class="step reveal" style="transition-delay:.16s">
+            <div class="step-num">08</div>
+            <h3>清缓存并复检</h3>
+            <p>清掉可疑应用的后台缓存，再跑一遍十二项体检。风险项清零才算走完，最后可以导出报告。</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 电脑端 -->
+    <section id="desktop" class="section">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <p class="eyebrow">电脑端</p>
+          <h2>窗口不大，按钮不多</h2>
+          <p class="sec-sub">一屏往下滑：先是插上线就救，接着是救机功能，最底下是玩机功能。插上数据线就认设备，不用一层层点菜单。</p>
+        </div>
+
+        <div class="shots">
+          <figure class="shot reveal" style="transition-delay:.04s">
+            <img src="assets/pc-overview.png" alt="电脑端：插上线先救，一键急救与单项处置">
+            <figcaption>插上线，先救：一键急救、九项单项处置、急救记录</figcaption>
+          </figure>
+
+          <figure class="shot reveal" style="transition-delay:.08s">
+            <img src="assets/pc-tools.png" alt="电脑端：救机功能逐项处理">
+            <figcaption>救机功能：逐项处理，点哪个干哪个</figcaption>
+          </figure>
+
+          <figure class="shot reveal" style="transition-delay:.12s">
+            <img src="assets/pc-rescue.png" alt="电脑端：玩机功能与 ADB 调试操控">
+            <figcaption>玩机功能：查 root、刷机入口、装包、截图录屏</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- 权限与安全 -->
+    <section id="security" class="section">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <p class="eyebrow">权限与安全</p>
+          <h2>它要什么，它不做什么</h2>
+          <p class="sec-sub">权限清单写在这里，装之前可以先看完。</p>
+        </div>
+
+        <div class="split">
+          <div class="reveal" style="transition-delay:.04s">
+            <div class="panel">
+              <h3>需要的权限</h3>
+              <ul>
+                <li><b>USB 调试授权</b> —— 用于与手机通信，处置完成后可随时撤销。</li>
+                <li><b>无障碍服务（只读）</b> —— 用于列出已启用的服务，不代为操作。</li>
+                <li><b>设备管理器（撤销用）</b> —— 仅用于移除可疑应用的管理员权限。</li>
+                <li><b>本地存储</b> —— 存放日志与规则库，路径可自选。</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="reveal" style="transition-delay:.08s">
+            <div class="panel panel--safe">
+              <h3>不会做的事</h3>
+              <ul>
+                <li>电脑端不发起任何网络请求；安卓端只 GET 一份特征词清单，请求里不带设备信息，无账号、无遥测。</li>
+                <li>不上传设备信息、应用列表或日志。</li>
+                <li>不驻留后台，关闭即退出，无自启项。</li>
+                <li>不删除应用数据，只做停用与权限撤销。</li>
+                <li>不修改系统分区，不需要 root。</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="section">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <p class="eyebrow">常见问题</p>
+          <h2>你可能想先问的七件事</h2>
+        </div>
+
+        <div class="faq">
+          <div class="faq-item reveal" style="transition-delay:.02s">
+            <button class="faq-q" aria-expanded="false">
+              <span>需要 root 吗？</span>
+              <span class="faq-ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 5v14"/><path d="M5 12h14"/>
+                </svg>
+              </span>
+            </button>
+            <div class="faq-a">
+              <div class="faq-a-in">
+                <p>不需要。走的是安卓官方的 ADB 接口，由电脑端通过数据线执行。手机端 APK 可选装，只用于查看状态和导出记录。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item reveal" style="transition-delay:.03s">
+            <button class="faq-q" aria-expanded="false">
+              <span>会不会误伤正常应用？</span>
+              <span class="faq-ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 5v14"/><path d="M5 12h14"/>
+                </svg>
+              </span>
+            </button>
+            <div class="faq-a">
+              <div class="faq-a-in">
+                <p>不会自动删除。工具箱只做停用和权限撤销，不删除应用数据。每一步都要你确认，操作记录可以回看，改错了也能恢复。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item reveal" style="transition-delay:.04s">
+            <button class="faq-q" aria-expanded="false">
+              <span>手机已经被控制了，还来得及吗？</span>
+              <span class="faq-ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 5v14"/><path d="M5 12h14"/>
+                </svg>
+              </span>
+            </button>
+            <div class="faq-a">
+              <div class="faq-a-in">
+                <p>来得及。先开飞行模式断网，再插线。断链路是第一步，也是最重要的一步——对方失去通道，就没法再阻止你操作。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item reveal" style="transition-delay:.02s">
+            <button class="faq-q" aria-expanded="false">
+              <span>特征库热更是往下推代码吗？</span>
+              <span class="faq-ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+              </span>
+            </button>
+            <div class="faq-a">
+              <div class="faq-a-in">
+                <p>不是。热更只下发一个 JSON 词表——远控客户端、管控类软件的包名和名称片段，配一份 RSA 签名。客户端先验签，签名对得上、版本比本地新才写入；任何一个源拉不到或验签失败，就直接用内置那份，功能一样不少。dex、so、可执行代码永远不会通过这条路下来，所以也没法拿它干别的。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item reveal" style="transition-delay:.05s">
+            <button class="faq-q" aria-expanded="false">
+              <span>为什么不直接恢复出厂？</span>
+              <span class="faq-ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 5v14"/><path d="M5 12h14"/>
+                </svg>
+              </span>
+            </button>
+            <div class="faq-a">
+              <div class="faq-a-in">
+                <p>恢复出厂能清掉大部分后门，但你的照片、聊天记录、验证器也一起没了。先断链路、逐项排查，多数情况够用；确实不行再恢复出厂。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item reveal" style="transition-delay:.06s">
+            <button class="faq-q" aria-expanded="false">
+              <span>支持哪些机型和系统？</span>
+              <span class="faq-ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 5v14"/><path d="M5 12h14"/>
+                </svg>
+              </span>
+            </button>
+            <div class="faq-a">
+              <div class="faq-a-in">
+                <p>安卓 8 以上，主流厂商 ROM 基本都能跑。部分 ROM 关掉了停用应用的接口，工具箱会在报告里写明哪一步被拒、为什么，不会假装成功。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item reveal" style="transition-delay:.07s">
+            <button class="faq-q" aria-expanded="false">
+              <span>电脑端会装什么？</span>
+              <span class="faq-ico">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 5v14"/><path d="M5 12h14"/>
+                </svg>
+              </span>
+            </button>
+            <div class="faq-a">
+              <div class="faq-a-in">
+                <p>解压即用的一个压缩包，46 MB，里面自带 adb 和精简运行环境。不装服务、不写自启、不常驻后台，关掉窗口就结束。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ==================== 视图二：下载区 ==================== -->
+  <div class="view" data-view="download">
+
+    <section class="section">
+      <div class="wrap">
+        <div class="sec-head reveal">
+          <p class="eyebrow">下载</p>
+          <h2>电脑端、手机端都能下</h2>
+          <p class="sec-sub">两端跑的是同一套急救流程。手机还能动，就在手机上做；手机已经点不动了，就把线插到电脑上，由电脑端接管。安装包已用固定发布证书签名，可直接覆盖安装。</p>
+        </div>
+
+        <div class="dl-grid dl-grid--three">
+          <div class="reveal" style="transition-delay:.04s">
+            <article class="dl-card">
+              <div class="dl-head">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="12" rx="1.5"/>
+                  <path d="M8 20h8"/>
+                  <path d="M12 16v4"/>
+                </svg>
+                <h3>Windows 电脑端</h3>
+              </div>
+              <p class="dl-meta">Windows 10 / 11（x64）· 46 MB · .zip<br>解压后双击「救机工具箱.exe」，内置 adb 与运行环境，不用另装别的东西。</p>
+              <a class="btn btn-primary" href="https://github.com/to701/rescue-site/releases/latest/download/RescueKit-PC.zip">下载电脑端</a>
+              <p class="dl-hash">电脑端 1.2 · 含 adb 与精简运行环境</p>
+            </article>
+          </div>
+
+          <div class="reveal" style="transition-delay:.08s">
+            <article class="dl-card">
+              <div class="dl-head">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="7" y="3" width="10" height="18" rx="2"/>
+                  <path d="M11 18h2"/>
+                </svg>
+                <h3>安卓端</h3>
+              </div>
+              <p class="dl-meta">安卓 8 以上 · 10.3 MB · .apk<br>已用固定发布证书签名，可直接覆盖安装旧版本，不用先卸载。<br>6.9.5 起特征库可热更：只下拉词表，RSA 验签，失败自动回滚。</p>
+              <a class="btn btn-primary" href="https://github.com/to701/rescue-site/releases/latest/download/RescueKit-v6.9.5.apk">下载安卓端</a>
+              <p class="dl-hash">v6.9.5 · versionCode 55</p>
+            </article>
+          </div>
+
+          <div class="reveal" style="transition-delay:.12s">
+            <article class="dl-card">
+              <div class="dl-head">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="6" width="8" height="13" rx="1.6"/>
+                  <rect x="14" y="5" width="8" height="13" rx="1.6"/>
+                  <path d="M10 12.5h4"/>
+                  <path d="M8.5 20h7"/>
+                </svg>
+                <h3>救机桥 · 手机对手机</h3>
+              </div>
+              <p class="dl-meta">安卓 8 以上 · 29 KB · .apk<br>没有电脑时的替代方案：一根 OTG 线把两台手机连起来，这台当主机，走 USB 上的 adb 去救那台。</p>
+              <a class="btn btn-primary" href="https://github.com/to701/rescue-site/releases/latest/download/RescueBridge-v1.0.apk">下载救机桥</a>
+              <p class="dl-hash">v1.0 · 手机当 ADB 主机</p>
+            </article>
+          </div>
+        </div>
+
+        <p class="dl-note reveal">电脑端靠 adb 说话，所以手机必须打开「USB 调试」并允许这台电脑。找不到入口的话，在「关于手机」里连点七次版本号，开发者选项就出来了。</p>
+        <p class="dl-note reveal">救机桥不需要电脑，但同样绕不过授权：目标机得开着 USB 调试，并且会弹框，必须有人在它屏幕上点一次「允许」。屏幕已经完全点不动的话，先长按电源键强制重启再插线。</p>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <div class="wrap">
+        <div class="split">
+          <div class="reveal" style="transition-delay:.04s">
+            <div class="panel">
+              <h3>安装前确认</h3>
+              <ul>
+                <li><b>系统版本</b> —— 安卓 8 及以上，电脑端 Windows 10 / 11（x64）。</li>
+                <li><b>USB 调试</b> —— 手机需要在开发者选项里打开，并允许这台电脑授权。</li>
+                <li><b>未知来源</b> —— 安卓端安装 APK 时需手动允许一次。</li>
+                <li><b>数据线</b> —— 需要支持数据传输，不是只能充电的线。</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="reveal" style="transition-delay:.08s">
+            <div class="panel panel--safe">
+              <h3>校验与来源</h3>
+              <ul>
+                <li>每个安装包提供 SHA-256 校验值，下载后可自行比对。</li>
+                <li>文件只从本页链接获取，不经过第三方网盘。</li>
+                <li>安卓端已签名，证书指纹固定不变，升级时不用卸载旧版。</li>
+                <li>更新日志与版本号在压缩包内 README 里。</li>
+                <li>暂不内置自动更新，新版本都在本页发布。</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <span class="footer-brand">
+        <span class="ph-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></span>
+        救机工具箱
+      </span>
+      <p class="footer-ver">安卓 6.9.5 · 电脑 1.2 · 本地工具 · 无服务器</p>
+    </div>
+    <p class="footer-note" style="margin-bottom:8px">国内访问慢时走镜像：<a href="https://cdn.jsdelivr.net/gh/to701/rescue-site@main/" style="color:var(--accent);text-decoration:none">jsDelivr 加速线路</a>（页面与安装包同源，内容是同一份提交）</p>
+    <p class="footer-note">免责声明：本工具用于处置你本人拥有或已获授权的设备，请勿用于他人设备。处置结果受系统版本、厂商 ROM 与设备当前状态影响，不保证清除全部威胁。若涉及财产损失或人身安全，请同时报警并联系厂商售后。</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var views = Array.prototype.slice.call(document.querySelectorAll('.view'));
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll('.nav-link'));
+  var homeView = document.querySelector('.view[data-view="home"]');
+  var dlView = document.querySelector('.view[data-view="download"]');
+
+  var io = null;
+  if ('IntersectionObserver' in window) {
+    io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.06, rootMargin: '0px 0px -6% 0px' });
+  }
+
+  function observeIn(root) {
+    if (!root) return;
+    root.querySelectorAll('.reveal').forEach(function (el) {
+      if (!io) { el.classList.add('in'); return; }
+      if (!el.classList.contains('in')) io.observe(el);
+    });
+  }
+
+  observeIn(homeView);
+  observeIn(dlView);
+
+  // 首屏入场动画结束后锁定状态，切换视图回来时不重播
+  document.querySelectorAll('.rise').forEach(function (el) {
+    el.addEventListener('animationend', function () {
+      el.classList.add('rise-done');
+    });
+  });
+
+  function jumpTop() {
+    var root = document.documentElement;
+    var prev = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, 0);
+    root.style.scrollBehavior = prev;
+  }
+
+  function currentName() {
+    return location.hash.replace('#', '') === 'download' ? 'download' : 'home';
+  }
+
+  function setHash(name) {
+    if (location.hash.replace('#', '') === name) return;
+    try {
+      history.pushState({ view: name }, '', '#' + name);
+    } catch (e) {
+      try { location.hash = name; } catch (e2) {}
+    }
+  }
+
+  function showView(name, updateHistory) {
+    if (name !== 'download') name = 'home';
+
+    var cur = document.querySelector('.view.is-active');
+    if (cur && cur.getAttribute('data-view') === name) {
+      if (updateHistory) setHash(name);
+      return;
+    }
+
+    if (cur) cur.classList.remove('is-active');
+
+    var next = document.querySelector('.view[data-view="' + name + '"]');
+    if (!next) return;
+
+    next.classList.add('is-active');
+    next.classList.remove('view-enter');
+    void next.offsetWidth;
+    next.classList.add('view-enter');
+
+    jumpTop();
+    // 视图切成可见后直接补齐，避免依赖 IntersectionObserver 的时机
+    next.querySelectorAll('.reveal').forEach(function (el) { el.classList.add('in'); });
+    observeIn(next);
+
+    navLinks.forEach(function (a) {
+      a.classList.toggle('is-active', a.getAttribute('data-nav') === name);
+    });
+
+    if (updateHistory) setHash(name);
+  }
+
+  document.addEventListener('click', function (e) {
+    var link = e.target.closest ? e.target.closest('[data-nav]') : null;
+    if (!link) return;
+    e.preventDefault();
+    showView(link.getAttribute('data-nav'), true);
+  });
+
+  window.addEventListener('popstate', function () {
+    showView(currentName(), false);
+  });
+
+  window.addEventListener('hashchange', function () {
+    showView(currentName(), false);
+  });
+
+  // 初始视图
+  var initial = currentName();
+  if (initial === 'download') {
+    showView('download', false);
+  } else {
+    navLinks.forEach(function (a) {
+      a.classList.toggle('is-active', a.getAttribute('data-nav') === 'home');
+    });
+  }
+
+  // FAQ 折叠
+  document.querySelectorAll('.faq-item').forEach(function (item) {
+    var btn = item.querySelector('.faq-q');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      var open = item.classList.toggle('open');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
+})();
+</script>
+<div class="mbar">
+  <a class="m-main" href="#download" data-nav="download">下载</a>
+  <a class="m-side" href="#flow" data-nav="home">急救流程</a>
+  <a class="m-side" href="#faq" data-nav="home">常见问题</a>
+</div>
+</body>
+</html>
