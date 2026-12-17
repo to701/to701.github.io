@@ -1,10 +1,10 @@
 {
- "versionCode": 2,
- "versionName": "1.1",
- "size": "54 KB",
- "name": "TouchiStore-v1.1.apk",
- "url": "https://gh-proxy.com/https://github.com/to701/rescue-site/releases/latest/download/TouchiStore-v1.1.apk",
- "mirror": "https://github.com/to701/rescue-site/releases/latest/download/TouchiStore-v1.1.apk",
- "note": "",
+ "versionCode": 3,
+ "versionName": "1.2",
+ "size": "57 KB",
+ "name": "TouchiStore-v1.2.apk",
+ "url": "https://gh-proxy.com/https://github.com/to701/rescue-site/releases/latest/download/TouchiStore-v1.2.apk",
+ "mirror": "https://github.com/to701/rescue-site/releases/latest/download/TouchiStore-v1.2.apk",
+ "note": "下载的安装包会存在 App 内，设置里可查看和安装。",
  "updated": "2026-12-17"
 }
