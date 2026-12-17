@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
-<title>更多应用 · 救机工具箱</title>
+<meta name="color-scheme" content="light">
+<title>Touchi store · 更多应用</title>
 <style>
 :root{
-  --bg:#070a08;--card:#0e1411;--line:#1b2620;
-  --text:#e9f2ec;--muted:#7d8f85;--dim:#5f6f67;
-  --green:#00ce7d;--green-tint:#0d2b1f;
+  --bg:#ffffff;--card:#f5f5f7;--line:#e5e5ea;
+  --text:#0b0b0f;--muted:#63636e;--dim:#96969f;
+  --accent:#0b0b0f;--tint:#eaeaee;
+  color-scheme:light;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;background:var(--bg)}
@@ -30,14 +31,14 @@ button{font:inherit}
 .top-in{max-width:680px;margin:0 auto;display:flex;align-items:center;gap:12px;width:100%}
 .back{font-size:13px;color:var(--muted)}
 .back:active{color:var(--text)}
-.top .brand{margin-left:auto;font-size:13px;color:var(--dim)}
+.top .brand{margin-left:auto;font-size:12.5px;color:var(--dim);letter-spacing:.01em}
 
 .wrap{max-width:680px;margin:0 auto;padding:24px 18px 0}
 
 .hero h1{margin:0 0 9px;font-size:27px;line-height:1.24;font-weight:700;letter-spacing:-.012em}
 .hero p{margin:0;font-size:13.5px;line-height:1.7;color:var(--muted)}
 .badge{display:flex;flex-wrap:wrap;gap:7px;margin-top:15px}
-.badge span{font-size:11.5px;color:#a5ecc9;background:var(--green-tint);border-radius:999px;padding:5px 11px}
+.badge span{font-size:11.5px;color:var(--muted);background:var(--tint);border-radius:999px;padding:5px 11px}
 
 .chips{
   display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;
@@ -48,7 +49,7 @@ button{font:inherit}
   flex:none;font-size:13px;color:var(--muted);background:transparent;
   border:1px solid var(--line);border-radius:999px;padding:7px 15px;cursor:pointer;
 }
-.chips button.on{background:var(--green);border-color:var(--green);color:#04160f;font-weight:600}
+.chips button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 
 .list{display:grid;gap:10px;margin-top:16px}
 .row{
@@ -57,7 +58,7 @@ button{font:inherit}
 }
 .ico{
   flex:none;display:grid;place-items:center;width:56px;height:56px;
-  border-radius:15px;background:var(--green-tint);color:var(--green);
+  border-radius:15px;background:var(--tint);color:#2a2a33;
 }
 .ico svg{width:26px;height:26px}
 .info{flex:1;min-width:0}
@@ -66,10 +67,11 @@ button{font:inherit}
 .desc{margin:7px 0 0;font-size:12.5px;line-height:1.68;color:var(--muted)}
 .act{flex:none;display:flex;align-items:center;align-self:center}
 .get{
-  display:inline-block;font-size:13px;font-weight:600;color:#04160f;
-  background:var(--green);border-radius:999px;padding:9px 18px;white-space:nowrap;
+  display:inline-block;font-size:13px;font-weight:600;color:var(--text);
+  background:var(--tint);border-radius:999px;padding:9px 20px;white-space:nowrap;
+  -webkit-user-select:none;user-select:none;
 }
-.get:active{opacity:.8}
+.get:active{background:#dcdce2}
 
 .foot{
   margin-top:28px;padding-top:16px;border-top:1px solid var(--line);
@@ -93,14 +95,14 @@ button{font:inherit}
 <div class="top">
   <div class="top-in">
     <a class="back" href="index.html">← 返回官网</a>
-    <span class="brand">to701</span>
+    <span class="brand">免费 · 无账号</span>
   </div>
 </div>
 
 <div class="wrap">
   <div class="hero">
-    <h1>做的所有工具</h1>
-    <p>同一件事的不同入口：把设备的控制权拿回来。装哪个，取决于你现在还能碰到什么。</p>
+    <h1>Touchi store</h1>
+    <p>四件工具，同一件事的不同入口：把设备的控制权拿回来。装哪个，取决于你现在还能碰到什么。</p>
     <div class="badge">
       <span>全部免费</span>
       <span>无广告</span>
@@ -152,7 +154,7 @@ button{font:inherit}
       </span>
       <div class="info">
         <h2>救机工具箱 · 电脑端</h2>
-        <p class="meta">Win 10 / 11（x64）· 1.2 · 46 MB · 2026-12-16</p>
+        <p class="meta">Win 10/11 x64 · 1.2 · 46 MB · 2026-12-16</p>
         <p class="desc">手机点不动的时候用它。解压双击就能开，内置 adb 与运行环境；一屏往下滑：插上线先救、救机功能、玩机功能、ADB 调试操控。</p>
       </div>
       <div class="act">
@@ -166,7 +168,7 @@ button{font:inherit}
       </span>
       <div class="info">
         <h2>Recovery 清除包</h2>
-        <p class="meta">TWRP / 第三方 Recovery · 2.8 KB · 2026-12-10</p>
+        <p class="meta">TWRP Recovery · 2.8 KB · 2026-12-10</p>
         <p class="desc">系统层面被锁死时的最后一段路。进 Recovery 直接对文件系统动手，绕开 PackageManager 删目录。前提是已解 BL 并刷入 TWRP，会清空数据。</p>
       </div>
       <div class="act">
@@ -176,7 +178,7 @@ button{font:inherit}
 
   </div>
 
-  <p class="foot">©2026 · 内容与安装包归作者所有 · 只用于你本人拥有或已获授权的设备</p>
+  <p class="foot">Touchi store · ©2026 · 内容与安装包归作者所有 · 只用于你本人拥有或已获授权的设备</p>
 </div>
 
 <script>
