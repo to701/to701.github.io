@@ -829,8 +829,7 @@
       flex:1;text-align:center;padding:12px 8px;border-radius:12px;
       font-size:14px;font-weight:500;text-decoration:none;
     }
-    .mbar .m-main{background:var(--accent);color:#04120e}
-    .mbar .m-side{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:var(--text)}
+    .mbar .m-main,.mbar .m-side{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);color:var(--text)}
   }
 /* ============ 视觉微调（借用青绿玻璃调，结构与排版一律不动） ============ */
   :root{
@@ -873,12 +872,24 @@
     background:rgba(0,209,127,0.045);
   }
   .stat-n{color:#4ef0a8}
-  .mbar .m-main{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:var(--text)}
-  .mbar a.is-on{
-    background:linear-gradient(135deg,#00d17f,#00a866);
-    color:#04120e;font-weight:600;border-color:transparent;
-    box-shadow:0 8px 20px -10px rgba(0,200,83,.8);
+  /* 底部条：绿块不是画在按钮上，而是一块会滑过去的胶囊 */
+  .mbar a{
+    position:relative;z-index:1;
+    transition:color .26s var(--ease), border-color .26s var(--ease);
   }
+  .mbar a.is-on{
+    color:#04120e;font-weight:600;border-color:transparent;background:transparent;
+  }
+  .mbar-glider{
+    position:absolute;left:0;top:0;width:0;height:0;border-radius:12px;
+    background:linear-gradient(135deg,#00d17f,#00a866);
+    box-shadow:0 10px 22px -12px rgba(0,200,83,.85);
+    opacity:0;pointer-events:none;z-index:0;
+    transition:transform .34s cubic-bezier(.22,1,.36,1),
+               width .34s cubic-bezier(.22,1,.36,1),
+               height .2s var(--ease), opacity .18s var(--ease);
+  }
+  .mbar-glider.is-live{opacity:1}
 </style>
 <script>document.documentElement.classList.add('js');</script>
 </head>
@@ -1421,6 +1432,7 @@
 </footer>
 
 <div class="mbar">
+  <span class="mbar-glider" aria-hidden="true"></span>
   <a class="m-main" href="#download" data-nav="download">下载</a>
   <a class="m-side" href="#flow" data-nav="home">急救流程</a>
   <a class="m-side" href="#faq" data-nav="home">常见问题</a>
@@ -1567,14 +1579,34 @@
   // 底部操作条：绿块就是「你现在在哪」，点哪移哪，滚动也跟着走
   var mbarLinks = Array.prototype.slice.call(document.querySelectorAll('.mbar a'));
 
+  var glider = document.querySelector('.mbar-glider');
+
   function mbarOn(id) {
+    var target = null;
     mbarLinks.forEach(function (a) {
-      a.classList.toggle('is-on', a.getAttribute('href') === '#' + id);
+      var on = a.getAttribute('href') === '#' + id;
+      a.classList.toggle('is-on', on);
+      if (on) target = a;
     });
+    if (glider && target) {
+      // offsetLeft/Top 相对 .mbar 的 padding box，和 glider 的定位基准完全一致
+      var first = !glider.classList.contains('is-live');
+      if (first) glider.style.transition = 'none';
+      glider.style.width = target.offsetWidth + 'px';
+      glider.style.height = target.offsetHeight + 'px';
+      glider.style.transform = 'translate(' + target.offsetLeft + 'px,' + target.offsetTop + 'px)';
+      if (first) {
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { glider.style.transition = ''; });
+        });
+      }
+      glider.classList.add('is-live');
+    }
   }
 
   function syncMbar() {
     if (!mbarLinks.length) return;
+    if (Date.now() < lockUntil) return;
     var active = document.querySelector('.view.is-active');
     var name = active ? active.getAttribute('data-view') : 'home';
     if (name === 'download') { mbarOn('download'); return; }
@@ -1587,12 +1619,20 @@
     else mbarOn('download');
   }
 
-  window.addEventListener('scroll', syncMbar, { passive: true });
-  window.addEventListener('resize', syncMbar);
+  var lockUntil = 0;
+  window.addEventListener('scroll', function () {
+    if (Date.now() < lockUntil) return; // 点击后的平滑滚动期间，以点击意图为准
+    syncMbar();
+  }, { passive: true });
+  window.addEventListener('resize', function () {
+    if (Date.now() < lockUntil) return;
+    syncMbar();
+  });
   mbarLinks.forEach(function (a) {
     a.addEventListener('click', function () {
+      lockUntil = Date.now() + 1100;
       mbarOn(a.getAttribute('href').slice(1));
-      setTimeout(syncMbar, 700);
+      setTimeout(function () { syncMbar(); }, 1150);
     });
   });
   setTimeout(syncMbar, 60);
