@@ -499,6 +499,13 @@
     gap:18px;
   }
   .shot{margin:0}
+  .shot img{
+    display:block;width:100%;height:auto;aspect-ratio:1180/780;
+    object-fit:cover;object-position:top left;
+    border-radius:14px;border:1px solid rgba(255,255,255,0.08);
+    background-color:rgba(255,255,255,0.035);
+    background-image:repeating-linear-gradient(135deg, rgba(255,255,255,0.02) 0 10px, transparent 10px 20px);
+  }
   .shot-ph{
     display:grid;
     place-items:center;
@@ -1248,17 +1255,17 @@
 
         <div class="shots">
           <figure class="shot reveal" style="transition-delay:.04s">
-            <img src="assets/pc-overview.png" alt="电脑端：插上线先救，一键急救与单项处置">
+            <img src="assets/pc-overview.png" width="1180" height="780" loading="lazy" decoding="async" alt="电脑端：插上线先救，一键急救与单项处置">
             <figcaption>插上线，先救：一键急救、九项单项处置、急救记录</figcaption>
           </figure>
 
           <figure class="shot reveal" style="transition-delay:.08s">
-            <img src="assets/pc-tools.png" alt="电脑端：救机功能逐项处理">
+            <img src="assets/pc-tools.png" width="1180" height="780" loading="lazy" decoding="async" alt="电脑端：救机功能逐项处理">
             <figcaption>救机功能：逐项处理，点哪个干哪个</figcaption>
           </figure>
 
           <figure class="shot reveal" style="transition-delay:.12s">
-            <img src="assets/pc-rescue.png" alt="电脑端：玩机功能与 ADB 调试操控">
+            <img src="assets/pc-rescue.png" width="1180" height="780" loading="lazy" decoding="async" alt="电脑端：玩机功能与 ADB 调试操控">
             <figcaption>玩机功能：查 root、刷机入口、装包、截图录屏</figcaption>
           </figure>
         </div>
