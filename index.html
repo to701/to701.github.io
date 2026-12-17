@@ -1504,11 +1504,36 @@
     if (updateHistory) setHash(name);
   }
 
+  // 一处统一处理所有站内跳转：
+  //  1) 带 data-nav 的切视图（主页 / 下载）
+  //  2) 同时带锚点的，切完视图再滚到那个区块
+  //  3) 纯锚点（比如首屏的「看八步流程」）先切到所在视图再滚
   document.addEventListener('click', function (e) {
-    var link = e.target.closest ? e.target.closest('[data-nav]') : null;
-    if (!link) return;
+    var a = e.target.closest ? e.target.closest('a[href^="#"]') : null;
+    if (!a) return;
+    var href = a.getAttribute('href') || '';
+    var id = href.slice(1);
+    var nav = a.getAttribute('data-nav');
+    var target = id ? document.getElementById(id) : null;
+
+    if (nav) {
+      e.preventDefault();
+      showView(nav, true);
+      if (target && id !== nav) {
+        setTimeout(function () {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 80);
+      }
+      return;
+    }
+
+    if (!target) return;
     e.preventDefault();
-    showView(link.getAttribute('data-nav'), true);
+    var v = target.closest ? target.closest('.view') : null;
+    if (v) showView(v.getAttribute('data-view'), true);
+    setTimeout(function () {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 80);
   });
 
   window.addEventListener('popstate', function () {
