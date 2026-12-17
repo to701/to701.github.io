@@ -873,7 +873,12 @@
     background:rgba(0,209,127,0.045);
   }
   .stat-n{color:#4ef0a8}
-  .mbar .m-main{background:linear-gradient(135deg,#00d17f,#00a866);color:#04120e}
+  .mbar .m-main{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:var(--text)}
+  .mbar a.is-on{
+    background:linear-gradient(135deg,#00d17f,#00a866);
+    color:#04120e;font-weight:600;border-color:transparent;
+    box-shadow:0 8px 20px -10px rgba(0,200,83,.8);
+  }
 </style>
 <script>document.documentElement.classList.add('js');</script>
 </head>
@@ -1415,6 +1420,11 @@
   </div>
 </footer>
 
+<div class="mbar">
+  <a class="m-main" href="#download" data-nav="download">下载</a>
+  <a class="m-side" href="#flow" data-nav="home">急救流程</a>
+  <a class="m-side" href="#faq" data-nav="home">常见问题</a>
+</div>
 <script>
 (function () {
   var views = Array.prototype.slice.call(document.querySelectorAll('.view'));
@@ -1554,6 +1564,39 @@
     });
   }
 
+  // 底部操作条：绿块就是「你现在在哪」，点哪移哪，滚动也跟着走
+  var mbarLinks = Array.prototype.slice.call(document.querySelectorAll('.mbar a'));
+
+  function mbarOn(id) {
+    mbarLinks.forEach(function (a) {
+      a.classList.toggle('is-on', a.getAttribute('href') === '#' + id);
+    });
+  }
+
+  function syncMbar() {
+    if (!mbarLinks.length) return;
+    var active = document.querySelector('.view.is-active');
+    var name = active ? active.getAttribute('data-view') : 'home';
+    if (name === 'download') { mbarOn('download'); return; }
+
+    var y = window.pageYOffset + 150;
+    var faq = document.getElementById('faq');
+    var flow = document.getElementById('flow');
+    if (faq && y >= faq.offsetTop) mbarOn('faq');
+    else if (flow && y >= flow.offsetTop) mbarOn('flow');
+    else mbarOn('download');
+  }
+
+  window.addEventListener('scroll', syncMbar, { passive: true });
+  window.addEventListener('resize', syncMbar);
+  mbarLinks.forEach(function (a) {
+    a.addEventListener('click', function () {
+      mbarOn(a.getAttribute('href').slice(1));
+      setTimeout(syncMbar, 700);
+    });
+  });
+  setTimeout(syncMbar, 60);
+
   // FAQ 折叠
   document.querySelectorAll('.faq-item').forEach(function (item) {
     var btn = item.querySelector('.faq-q');
@@ -1565,10 +1608,5 @@
   });
 })();
 </script>
-<div class="mbar">
-  <a class="m-main" href="#download" data-nav="download">下载</a>
-  <a class="m-side" href="#flow" data-nav="home">急救流程</a>
-  <a class="m-side" href="#faq" data-nav="home">常见问题</a>
-</div>
 </body>
 </html>
