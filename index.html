@@ -890,6 +890,31 @@
                height .2s var(--ease), opacity .18s var(--ease);
   }
   .mbar-glider.is-live{opacity:1}
+
+  /* 干掉手机浏览器默认的蓝色点击高亮和长按菜单，换成自己的绿色按压反馈 */
+  html, body { -webkit-tap-highlight-color: transparent; }
+  a, button, .btn, .card, .dl-card, .stat, .step, .faq-q, .mbar a {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+  }
+  .btn, .card, .dl-card, .faq-q, .mbar a, .stat, .step, .nav a {
+    -webkit-user-select: none; user-select: none;
+    touch-action: manipulation; /* 去掉双击缩放那 300ms 的等待，点下去立刻响应 */
+  }
+  :focus { outline: none; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  @media (hover: none), (pointer: coarse) {
+    .btn, .card, .dl-card, .faq-q, .stat, .step {
+      transition: transform .14s ease, border-color .2s ease,
+                  background-color .2s ease, box-shadow .2s ease;
+    }
+    .btn:active, .card:active, .dl-card:active, .faq-q:active, .stat:active, .step:active {
+      transform: scale(.977);
+    }
+    .btn:active { box-shadow: 0 4px 14px -8px rgba(0,200,83,.5); }
+    .mbar a:active { opacity: .82; }
+  }
 </style>
 <script>document.documentElement.classList.add('js');</script>
 </head>
