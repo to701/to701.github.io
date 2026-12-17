@@ -1,0 +1,9 @@
+{
+ "updated": "2026-12-17",
+ "notice": "全新上架：五子棋 · 联机版",
+ "submitRepo": "to701/touchi-store-submit",
+ "reviewIn": "24 小时内人工审核",
+ "minStoreVersion": 1,
+ "apps": "https://to701.github.io/store-api/apps.json",
+ "version": "https://to701.github.io/store-api/version.json"
+}

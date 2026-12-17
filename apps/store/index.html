@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Windows 上的救机工具箱，手机点不动的时候用它。内置 adb 与运行环境。">
+<title>救机工具箱 · 电脑端 · Touchi store</title>
+<style>
+:root{
+  --bg:#fff;--line:#e2e2e8;--line-2:#efeff3;
+  --text:#0b0b0f;--muted:#5f5f6a;--dim:#8e8e99;--tint:#f2f2f5;color-scheme:light;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;background:var(--bg)}
+body{
+  margin:0;min-height:100vh;padding-bottom:36px;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+}
+a{color:inherit;text-decoration:none}
+.top{
+  position:sticky;top:0;z-index:10;display:flex;align-items:center;
+  padding:13px 18px;background:var(--bg);border-bottom:1px solid var(--line);
+}
+.top-in{max-width:820px;margin:0 auto;display:flex;align-items:center;width:100%;gap:12px}
+.back{font-size:13px;color:var(--muted)}
+.back:active{color:var(--text)}
+.wrap{max-width:820px;margin:0 auto;padding:22px 18px 0}
+.head{display:flex;gap:16px;align-items:flex-start}
+.icon{
+  flex:none;width:88px;height:88px;border-radius:5px;overflow:hidden;
+  border:1px solid var(--line-2);background:var(--tint);
+}
+.icon img{display:block;width:100%;height:100%;object-fit:cover}
+.hd{flex:1;min-width:0;padding-top:2px}
+.hd h1{margin:0 0 5px;font-size:23px;line-height:1.28;font-weight:700;letter-spacing:-.01em}
+.hd .sub{margin:0;font-size:13px;color:var(--muted);line-height:1.6}
+.fmt{
+  display:inline-block;font-size:10.5px;font-weight:600;color:var(--text);
+  border:1px solid var(--line);border-radius:2px;padding:1px 4px;margin-right:6px;
+  vertical-align:1px;letter-spacing:.04em;
+}
+.meta{margin:8px 0 0;font-size:11.5px;color:var(--dim);letter-spacing:.01em}
+
+.cta{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  margin:20px 0 0;height:48px;border-radius:4px;background:var(--text);color:#fff;
+  font-size:14.5px;font-weight:600;
+}
+.cta:active{background:#33333c}
+.cta small{font-weight:400;font-size:12px;opacity:.66}
+.hint{margin:9px 0 0;font-size:11.5px;color:var(--dim);text-align:center;line-height:1.7}
+
+.panel{margin-top:24px;border-top:1px solid var(--line);padding-top:20px}
+.panel h2{margin:0 0 10px;font-size:14px;font-weight:700;letter-spacing:.01em}
+.panel p{margin:0 0 12px;font-size:14px;line-height:1.85;color:#2b2b33}
+.panel p:last-child{margin-bottom:0}
+ul{margin:0;padding:0;list-style:none}
+li{
+  position:relative;padding:0 0 0 14px;margin-bottom:9px;
+  font-size:13.5px;line-height:1.8;color:#2b2b33;
+}
+li:before{
+  content:"";position:absolute;left:0;top:.72em;width:5px;height:5px;background:#0b0b0f;
+}
+li:last-child{margin-bottom:0}
+.kv{border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.kv div{display:flex;gap:12px;padding:9px 12px;font-size:12.5px;border-bottom:1px solid var(--line-2)}
+.kv div:last-child{border-bottom:0}
+.kv b{flex:none;width:74px;font-weight:500;color:var(--dim)}
+.kv span{color:#2b2b33;word-break:break-all}
+.note{
+  margin-top:20px;padding:12px 14px;border:1px solid var(--line);border-radius:4px;
+  font-size:12px;line-height:1.75;color:var(--muted);
+}
+.foot{
+  margin-top:26px;padding-top:14px;border-top:1px solid var(--line);
+  font-size:11.5px;color:var(--dim);text-align:center;line-height:1.8;
+}
+@media (max-width:430px){
+  .wrap{padding:18px 15px 0}
+  .icon{width:72px;height:72px}
+  .hd h1{font-size:20px}
+  .panel p,li{font-size:13px}
+  .cta{height:46px;font-size:14px}
+}
+.mir{margin:10px 0 0;font-size:11.5px;color:#8a8a94;line-height:1.7;text-align:center}
+.mir a{color:#5a5a66;text-decoration:underline;text-underline-offset:2px}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="top-in">
+    <a class="back" href="../../">← 返回 Touchi store</a>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="head">
+    <span class="icon"><img src="data:image/png;base64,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" alt="Touchi store" width="176" height="176"></span>
+    <div class="hd">
+      <h1>Touchi store</h1>
+      <p class="sub">商店本体。列表、公告、版本号都在线更新，改内容不用重装。</p>
+      <p class="meta"><span class="fmt">APK</span>安卓 8+ · v1.0 · 54 KB · 2026-12-17</p>
+    </div>
+  </div>
+
+  <a class="cta" href="https://gh-proxy.com/https://github.com/to701/rescue-site/releases/latest/download/TouchiStore-v1.0.apk">下载 <small>54 KB</small></a>
+  <p class="mir">国内加速下载 · 若打不开，可走 <a href="https://hk.gh-proxy.com/https://github.com/to701/rescue-site/releases/latest/download/TouchiStore-v1.0.apk">备用线路</a> 或 <a href="https://github.com/to701/rescue-site/releases/latest/download/TouchiStore-v1.0.apk">直连 GitHub</a></p>
+  <p class="hint">装好后打开就能用，不需要账号。要发布自己的应用，再到设置里注册成发布者。</p>
+
+  <div class="panel">
+    <h2>这是什么</h2>
+    <p>把网站上的商店做成一个 App。打开就是应用列表，点一下直接下载并调起安装，不用再开浏览器。电脑端的软件也在这里能看到，方便你用手机转发。</p><p>应用列表、公告、推荐位都从线上读，所以上新或者改文案，不需要你重新装 App；只有 App 本身有大改动时才提示更新。</p>
+  </div>
+
+  <div class="panel">
+    <h2>能做什么</h2>
+    <ul><li>一屏看完所有应用，按 APK、EXE、ZIP 分区，搜索名称或用途。</li><li>点「获取」直接下载安装包并交给系统安装器，带进度和失败重试。</li><li>下载走国内加速线路，下不动可以在应用页换备用线路。</li><li>内容在线热更；App 有新版本时会提示下载更新。</li><li>设置里可以注册成发布者，填表提交应用，等人工审核。</li></ul>
+  </div>
+
+  <div class="panel">
+    <h2>装之前</h2>
+    <div class="kv"><div><b>系统</b><span>安卓 8.0 及以上</span></div><div><b>体积</b><span>54 KB</span></div><div><b>前提</b><span>首次安装应用时，系统会要你允许「安装未知应用」</span></div><div><b>账号</b><span>不需要，注册只用于发布应用</span></div></div>
+  </div>
+
+  <div class="note">安装包来自我们自己的 Releases，没有内嵌广告和统计，不收集设备信息。</div>
+</div>
+</body>
+</html>

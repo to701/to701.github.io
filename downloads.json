@@ -1,9 +1,11 @@
 {
-  "RescueKit-v6.9.5.apk": 4,
-  "RescueBridge-v1.0.apk": 4,
-  "Gomoku-v1.1.apk": 2,
-  "RescueKit-PC.zip": 4,
-  "Recovery-cleaner.zip": 2,
-  "total": 16,
+  "RescueKit-v6.9.5.apk": 5,
+  "RescueBridge-v1.0.apk": 6,
+  "Gomoku-v1.1.apk": 3,
+  "RescueKit-PC.zip": 6,
+  "Recovery-cleaner.zip": 3,
+  "TouchiStore-v1.0.apk": 0,
+  "TouchiStoreDev-v1.0.apk": 0,
+  "total": 23,
   "updated": "2026-12-17"
 }
