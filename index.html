@@ -936,6 +936,63 @@
   .in-app .btn-primary { background:#12e08b !important; color:#04231a !important; }
   .in-app .mbar a.is-on { color:#00261a !important; font-weight:700 !important; }
   .in-app h1, .in-app h2, .in-app h3 { -webkit-text-fill-color:currentColor !important; }
+
+  /* ---------- 更新日志 + 页脚法律行 ---------- */
+  .changelog{margin-top:34px;padding-top:24px;border-top:1px solid rgba(255,255,255,0.07)}
+  .cl-title{
+    margin:0 0 16px;font-size:11px;font-weight:600;letter-spacing:.22em;
+    color:rgba(255,255,255,.34);text-transform:uppercase;
+  }
+  .cl-list{list-style:none;margin:0;padding:0;display:grid;gap:11px}
+  .cl-item{
+    display:grid;grid-template-columns:104px 84px 1fr;gap:10px;align-items:baseline;
+    font-size:12.5px;line-height:1.65;color:rgba(255,255,255,.5);
+  }
+  .cl-tag{color:rgba(78,240,168,.86);font-weight:600;font-variant-numeric:tabular-nums}
+  .cl-date{color:rgba(255,255,255,.3);font-size:11.5px;font-variant-numeric:tabular-nums}
+
+  .foot-legal{
+    display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 16px;
+    margin-top:30px;padding-top:20px;border-top:1px solid rgba(255,255,255,.06);
+    font-size:12px;color:rgba(255,255,255,.38);
+  }
+  .foot-legal a{color:inherit;text-decoration:underline;text-underline-offset:3px;
+    text-decoration-thickness:1px;text-decoration-color:rgba(255,255,255,.22)}
+  .foot-legal a:hover{color:rgba(255,255,255,.72);text-decoration-color:rgba(78,240,168,.6)}
+  .cr{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:17px;height:17px;border-radius:50%;border:1px solid rgba(255,255,255,.26);
+    font-size:10.5px;line-height:1;color:rgba(255,255,255,.5);
+    margin-right:6px;transform:translateY(-1px);
+  }
+  .legal-pop{position:relative;flex:none}
+  .legal-pop summary{
+    list-style:none;cursor:pointer;text-decoration:underline;text-underline-offset:3px;
+    text-decoration-thickness:1px;text-decoration-color:rgba(255,255,255,.22);
+    -webkit-user-select:none;user-select:none;
+  }
+  .legal-pop summary::-webkit-details-marker{display:none}
+  .legal-pop summary::marker{content:''}
+  .legal-pop summary:hover{color:rgba(255,255,255,.72)}
+  /* 展开内容做成气泡，浮在上面，不推开这一行，顺序也不会乱 */
+  .legal-pop p{
+    position:absolute;left:50%;bottom:calc(100% + 12px);transform:translateX(-50%);
+    width:min(88vw,332px);margin:0;padding:14px 16px;
+    font-size:12px;line-height:1.85;color:rgba(255,255,255,.52);text-align:left;
+    background:#0c1310;border:1px solid rgba(255,255,255,.1);border-radius:12px;
+    box-shadow:0 22px 46px -22px rgba(0,0,0,.95);z-index:80;
+  }
+  .legal-pop p::after{
+    content:'';position:absolute;left:50%;top:100%;transform:translateX(-50%);
+    border:6px solid transparent;border-top-color:#0c1310;
+  }
+  @media (max-width:700px){
+    .cl-item{grid-template-columns:78px 1fr;gap:4px 10px}
+    .cl-date{grid-column:1;grid-row:2;font-size:11px}
+    .cl-item>span:nth-child(3){grid-column:2;grid-row:1/3}
+    .foot-legal{justify-content:center;gap:6px 14px}
+    .legal-pop p{width:min(92vw,320px)}
+  }
 </style>
 <script>document.documentElement.classList.add('js');</script>
 <script>
@@ -1482,6 +1539,51 @@
     </div>
     <p class="footer-note" style="margin-bottom:8px">国内访问慢时走镜像：<a href="https://cdn.jsdelivr.net/gh/to701/rescue-site@main/" style="color:var(--accent);text-decoration:none">jsDelivr 加速线路</a>（页面与安装包同源，内容是同一份提交）</p>
     <p class="footer-note">免责声明：本工具用于处置你本人拥有或已获授权的设备，请勿用于他人设备。处置结果受系统版本、厂商 ROM 与设备当前状态影响，不保证清除全部威胁。若涉及财产损失或人身安全，请同时报警并联系厂商售后。</p>
+
+    <!-- 更新日志 -->
+    <div class="changelog">
+      <h2 class="cl-title">更新日志</h2>
+      <ul class="cl-list">
+        <li class="cl-item">
+          <span class="cl-tag">救机桥 v1.0</span>
+          <span class="cl-date">2026-12-17</span>
+          <span>新工具上架：没有电脑时，用另一台手机接 OTG 线当 ADB 主机，直接在对方手机上做体检和处置。</span>
+        </li>
+        <li class="cl-item">
+          <span class="cl-tag">v6.9.5</span>
+          <span class="cl-date">2026-12-17</span>
+          <span>特征库热更上线：只下发词表、RSA-2048 验签，验不过就退回内置那份，代码永不下发。</span>
+        </li>
+        <li class="cl-item">
+          <span class="cl-tag">官网</span>
+          <span class="cl-date">2026-12-17</span>
+          <span>站点搬到根地址，页面拆成手机 / 平板 / 电脑三种视图，安装包仍在 Releases。</span>
+        </li>
+        <li class="cl-item">
+          <span class="cl-tag">官网</span>
+          <span class="cl-date">2026-12-17</span>
+          <span>修手机端底部条：「急救流程」「常见问题」点了会跳，绿块跟着当前位置走，换页不再横穿整条。</span>
+        </li>
+        <li class="cl-item">
+          <span class="cl-tag">官网</span>
+          <span class="cl-date">2026-12-17</span>
+          <span>颜色适配：标题改实色、按钮改纯色，QQ 与微信内置浏览器里不再发暗发绿。</span>
+        </li>
+      </ul>
+    </div>
+
+    <!-- 最底：版权 / 关于我们 / 开源证书 -->
+    <div class="foot-legal">
+      <span class="foot-cr"><span class="cr" aria-hidden="true">&copy;</span>2026</span>
+      <details class="legal-pop">
+        <summary>关于我们</summary>
+        <p>这个工具是给「手机被远程控制、装了后门、自己又说不清哪里出了问题」的人用的。不联网、不注册、不上传设备信息：电脑端全程离线，安卓端只在启动时拉一份带签名的特征词表，拉不到就用内置那份。做它的人不是安全公司，就是一个总被亲戚朋友叫去修手机的人。</p>
+      </details>
+      <details class="legal-pop">
+        <summary>开源证书</summary>
+        <p>项目基于 Android 官方 ADB 协议自研实现，未引入任何第三方闭源组件，也未堆第三方 UI 库。主机端（电脑端 / 救机桥）源码在 github.com/to701/rescue-kit，按仓库内许可证使用。图标、字体为自制或系统自带。热更规则包只有词表，用 RSA-2048 验签后才生效，不接受任何可执行代码。</p>
+      </details>
+    </div>
   </div>
 </footer>
 
