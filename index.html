@@ -169,7 +169,7 @@ button{font:inherit}
         <p class="desc">手机上的那一端。插上 USB 调试就能跑十三项体检、八步处置：断无线调试、关网络、清无障碍、停用远控类应用。</p>
       </div>
       <div class="act">
-        <a class="get" href="https://github.com/to701/rescue-site/releases/latest/download/RescueKit-v6.9.5.apk">获取</a>
+        <a class="get" href="https://gh-proxy.com/https://github.com/to701/rescue-site/releases/latest/download/RescueKit-v6.9.5.apk">获取</a>
       </div>
     </article>
 
@@ -182,7 +182,7 @@ button{font:inherit}
         <p class="desc">没有电脑时的替代方案。一根 OTG 线把两台手机连起来，这台当 ADB 主机，自研 adb 协议直连，去救那台。</p>
       </div>
       <div class="act">
-        <a class="get" href="https://github.com/to701/rescue-site/releases/latest/download/RescueBridge-v1.0.apk">获取</a>
+        <a class="get" href="https://gh-proxy.com/https://github.com/to701/rescue-site/releases/latest/download/RescueBridge-v1.0.apk">获取</a>
       </div>
     </article>
 
@@ -195,7 +195,7 @@ button{font:inherit}
         <p class="desc">和朋友开一局。创建房间拿到 5 位房号，对方填号进来；掉线后用同一个房号回座，棋局不丢。联机走 wss。</p>
       </div>
       <div class="act">
-        <a class="get" href="https://github.com/to701/rescue-site/releases/latest/download/Gomoku-v1.1.apk">获取</a>
+        <a class="get" href="https://gh-proxy.com/https://github.com/to701/rescue-site/releases/latest/download/Gomoku-v1.1.apk">获取</a>
       </div>
     </article>
 
@@ -208,7 +208,7 @@ button{font:inherit}
         <p class="desc">手机点不动的时候用它。解压双击 救机工具箱.exe 就能开，内置 adb 与运行环境；一屏往下滑四个分区。</p>
       </div>
       <div class="act">
-        <a class="get" href="https://github.com/to701/rescue-site/releases/latest/download/RescueKit-PC.zip">获取</a>
+        <a class="get" href="https://gh-proxy.com/https://github.com/to701/rescue-site/releases/latest/download/RescueKit-PC.zip">获取</a>
       </div>
     </article>
 
@@ -221,7 +221,7 @@ button{font:inherit}
         <p class="desc">系统层面被锁死时的最后一段路。进 Recovery 直接对文件系统动手，绕开 PackageManager 删目录。</p>
       </div>
       <div class="act">
-        <a class="get" href="https://github.com/to701/rescue-site/releases/latest/download/Recovery-cleaner.zip">获取</a>
+        <a class="get" href="https://gh-proxy.com/https://github.com/to701/rescue-site/releases/latest/download/Recovery-cleaner.zip">获取</a>
       </div>
     </article>
 
@@ -229,7 +229,7 @@ button{font:inherit}
 
   <p class="empty" id="empty">没有匹配的应用。<br>换个词试试，或者点「全部」。</p>
 
-  <p class="foot">Touchi store · ©2026 · 内容与安装包归作者所有 · 只用于你本人拥有或已获授权的设备</p>
+  <p class="foot">Touchi store · ©2026 · 内容与安装包归作者所有 · 只用于你本人拥有或已获授权的设备<br>下载走国内加速线路；打不开可在应用页切换备用线路或直连</p>
 </div>
 
 <script>
@@ -272,12 +272,23 @@ button{font:inherit}
     });
   }
 
-  fetch('downloads.json', { cache: 'no-store' })
-    .then(function (r) { return r.ok ? r.json() : null; })
+  function snapshot(url) {
+    return fetch(url, { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('bad'); return r.json(); });
+  }
+
+  // 1) 本站快照；2) 挂掉就走国内可用的 jsDelivr 镜像；3) 再试 GitHub 实时数字
+  snapshot('downloads.json')
+    .catch(function () {
+      return snapshot('https://cdn.jsdelivr.net/gh/to701/to701.github.io@main/downloads.json');
+    })
     .then(paint)
     .catch(function () {});
 
-  fetch('https://api.github.com/repos/to701/rescue-site/releases?per_page=100')
+  var live = typeof AbortController === 'function' ? new AbortController() : null;
+  if (live) setTimeout(function () { live.abort(); }, 4000);
+  fetch('https://api.github.com/repos/to701/rescue-site/releases?per_page=100',
+        live ? { signal: live.signal } : {})
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (list) {
       if (!list || !list.length) return;
