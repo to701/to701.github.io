@@ -156,8 +156,10 @@ textarea{resize:vertical; min-height:62px}
 .chips button.on{border-color:#111; color:#fff; background:#111}
 .mbox textarea{width:100%; border:1px solid #e3e3e6; border-radius:7px; padding:11px 12px; font:inherit; font-size:13.5px; resize:vertical; outline:none; box-sizing:border-box; min-height:76px}
 .mbox textarea:focus{border-color:#111}
-.mbox .acts{display:flex; gap:10px; margin:16px 0 0}
-.mbox .acts .btn{flex:1}
+.mbox .acts{display:flex; gap:10px; margin:16px 0 0; flex-wrap:wrap}
+.mbox .acts .btn{flex:1 1 88px; min-width:0; white-space:nowrap}
+.mbox{max-height:86vh; overflow:auto}
+#rej-chips{max-height:38vh; overflow:auto; padding-right:2px}
 
 .badge.a{background:#111; border-color:#111; color:#fff}
 .badge.r{border-color:#e0c6c6; color:#a03030; background:#fdf7f7}
