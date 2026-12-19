@@ -3,7 +3,7 @@
 <head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://fastly.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://zksvgqqohqmqnooivtaw.supabase.co; font-src 'self' data:; connect-src 'self' https://zksvgqqohqmqnooivtaw.supabase.co wss://zksvgqqohqmqnooivtaw.supabase.co https://api.github.com https://fastly.jsdelivr.net; script-src-attr 'none'; base-uri 'none'; form-action 'self'; object-src 'none'; frame-src 'none'"><meta name="referrer" content="no-referrer"><meta http-equiv="X-Content-Type-Options" content="nosniff"><script>/*shell*/(function(){if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){}try{document.documentElement.innerHTML=""}catch(x){}}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="light dark">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/touchi-icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="assets/touchi-icon-180.png">
@@ -39,9 +39,13 @@ button{font:inherit}
 .top-in{max-width:980px;margin:0 auto;display:flex;align-items:center;gap:12px;width:100%}
 .logo{font-size:13.5px;font-weight:700;letter-spacing:-.005em}
 .top .brand{margin-left:auto;font-size:12.5px;color:var(--dim);letter-spacing:.01em}
-.top .devlink{margin-left:10px;font-size:12.5px;line-height:1.4;color:var(--text);text-decoration:none;border:1px solid var(--line);border-radius:3px;padding:5px 10px;white-space:nowrap}
-.top .devlink:hover{background:var(--tint)}
-.top .devlink:active{transform:scale(.98)}
+.top .avatar{margin-left:10px;width:32px;height:32px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--tint);display:flex;align-items:center;justify-content:center;padding:0;overflow:hidden;cursor:pointer}
+.top .avatar svg{width:19px;height:19px;fill:var(--dim)}
+.top .avatar .ava{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:var(--text);color:var(--bg);font-size:15px;line-height:1}
+.top .avatar:active{transform:scale(.96)}
+html[data-theme="dark"]{--bg:#0b0b0f;--card:#0f0f14;--line:#24242c;--line-2:#1a1a21;--text:#f2f2f5;--muted:#a6a6b2;--dim:#7c7c88;--accent:#f2f2f5;--tint:#16161c;color-scheme:dark}
+/* 夜间白线显粗，两边各收 2px */
+html[data-theme="dark"] .row,html[data-theme="dark"] .foot,html[data-theme="dark"] .sec{margin-inline:2px}
 @media(max-width:520px){.top .brand{display:none}}
 
 .wrap{max-width:980px;margin:0 auto;padding:24px 18px 0}
@@ -149,6 +153,7 @@ button{font:inherit}
   .get{padding:7px 12px;font-size:12px}
     }
 </style>
+<script>try{if(localStorage.getItem("touchi:theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
 </head>
 <body>
 
@@ -156,7 +161,7 @@ button{font:inherit}
   <div class="top-in">
     <span class="logo">Touchi store</span>
     <span class="brand">免费 · 无账号</span>
-    <a class="devlink" href="dev/">开发者中心</a>
+    <button class="avatar" id="avatarbtn" type="button" aria-label="个人中心"></button>
   </div>
 </div>
 
@@ -507,6 +512,54 @@ button{font:inherit}
       list.forEach(function (x) { RATE[x.app_key] = x; });
       paintRatings();
     }).catch(function () {});
+
+  /* ---- 顶栏头像：未登录=人形占位，已登录=自选图案 ---- */
+  var REF = 'zksvgqqohqmqnooivtaw';
+  function curSession() {
+    try {
+      var raw = localStorage.getItem('sb-' + REF + '-auth-token');
+      if (!raw) return null;
+      if (raw.indexOf('base64-') === 0) {
+        raw = decodeURIComponent(escape(atob(raw.slice(7).replace(/-/g, '+').replace(/_/g, '/'))));
+      }
+      var o = JSON.parse(raw);
+      var x = o && (o.currentSession || o.session || o);
+      if (x && x.access_token && x.user && x.user.id) return x;
+    } catch (e) {}
+    return null;
+  }
+  var avBtn = document.getElementById('avatarbtn');
+  var SS = curSession();
+  if (SS) {
+    var pp = {};
+    try { pp = JSON.parse(localStorage.getItem('touchi:profile:' + SS.user.id) || '{}') || {}; } catch (e) {}
+    avBtn.innerHTML = '<span class="ava">' + (pp.av || '★') + '</span>';
+  } else {
+    avBtn.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2"/><path d="M3.6 22c0-4.6 3.8-7.4 8.4-7.4S20.4 17.4 20.4 22z"/></svg>';
+  }
+  avBtn.addEventListener('click', function () {
+    location.href = 'account.html' + (SS ? '' : '?mode=signup');
+  });
+
+  /* ---- 下载记录：点「获取」时记一条，个人中心能看到 ---- */
+  document.getElementById('list').addEventListener('click', function (e) {
+    var g = e.target.closest('.get');
+    if (!g || g.classList.contains('off')) return;
+    var row = g.closest('.row');
+    if (!row) return;
+    var key = rateKey(row) || row.getAttribute('data-asset') || '';
+    if (!key) return;
+    var nm = (row.querySelector('h2') || {}).textContent || key;
+    var d = new Date();
+    var t = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    try {
+      var all = JSON.parse(localStorage.getItem('touchi:dl') || '[]');
+      if (!Array.isArray(all)) all = [];
+      all = all.filter(function (x) { return x && x.key !== key; });
+      all.unshift({ key: key, name: nm.trim(), t: t });
+      localStorage.setItem('touchi:dl', JSON.stringify(all.slice(0, 30)));
+    } catch (err) {}
+  }, true);
 
   pull().then(function (list) {
     if (!list || !list.length) throw new Error('empty');
