@@ -45,8 +45,9 @@
     '.cm-kids .cm-item{border-top:1px solid var(--line-2,#efeff3);padding:11px 0}',
     '.cm-kids .cm-item:first-child{border-top:0;padding-top:0}',
     '.cm-menu{margin-top:7px;display:flex;gap:8px;flex-wrap:wrap}',
-    '.cm-menu button{height:28px;padding:0 11px;border:1px solid var(--line,#e2e2e8);border-radius:4px;'
-      + 'background:none;color:var(--muted,#5f5f6a);font-size:11.5px;cursor:pointer}',
+    '.cm-menu button{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--line,#e2e2e8);border-radius:4px;'
+      + 'white-space:nowrap;background:none;color:var(--muted,#5f5f6a);font-size:11.5px;cursor:pointer}',
+    '.cm-menu button svg{flex:none;display:block}',
     '.cm-menu button.warn{color:#a3242c;border-color:#e0c9cb}',
     '.cm-empty{padding:22px 0;text-align:center;font-size:12px;color:var(--dim,#8e8e99)}'
   ].join('');
@@ -251,15 +252,26 @@
       if (old) old.parentNode.removeChild(old);
       var box = document.createElement('div');
       box.className = 'cm-menu';
-      box.innerHTML = '<button type="button" data-m="block">' + (mine ? '删除（只对我）' : '屏蔽（只对我）') + '</button>'
-        + '<button type="button" data-m="report">举报</button>'
-        + (st.admin ? '<button type="button" class="warn" data-m="del">删帖（所有人都看不到）</button>'
+      var icoBlock = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        + '<circle cx="12" cy="12" r="9"/>'
+        + '<path d="M8 15.2v-3.4a1.1 1.1 0 0 1 2.2 0"/>'
+        + '<path d="M10.2 11.6V8.1a1.1 1.1 0 0 1 2.2 0v2.6"/>'
+        + '<path d="M12.4 10.7V8.6a1.1 1.1 0 0 1 2.2 0v2.6"/>'
+        + '<path d="M14.6 11.2v-1.4a1.1 1.1 0 0 1 2.2 0v4.9a4.3 4.3 0 0 1-4.3 4.3h-.3a3.5 3.5 0 0 1-3.5-3.5v-1.2"/>'
+        + '<path d="M4.6 19.4 19.4 4.6"/></svg>';
+      var icoReport = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">'
+        + '<path d="M11 4.1a1.15 1.15 0 0 1 2 0l7.9 13.7a1.15 1.15 0 0 1-1 1.7H4.1a1.15 1.15 0 0 1-1-1.7Z" fill="#d92b2b" stroke="#d92b2b" stroke-width="1.8" stroke-linejoin="round"/>'
+        + '<path d="M12 9.2v4.3" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>'
+        + '<circle cx="12" cy="16.6" r="1.05" fill="#fff"/></svg>';
+      box.innerHTML = (!st.admin ? '<button type="button" data-m="block">' + icoBlock + '屏蔽</button>' : '')
+        + '<button type="button" data-m="report">' + icoReport + '举报</button>'
+        + (st.admin ? '<button type="button" class="warn" data-m="del">删帖（所有人）</button>'
                     + '<button type="button" class="warn" data-m="hard">彻底删除</button>' : '');
       it.querySelector('.cm-main').appendChild(box);
       Array.prototype.forEach.call(box.querySelectorAll('button'), function (b) {
         b.addEventListener('click', function () {
           var m = b.getAttribute('data-m');
-          if (m === 'block') { block(id); draw(); alertBox('已从你这台设备隐藏，别人（包括其他设备上的你）照常能看到。'); }
+          if (m === 'block') { block(id); draw(); alertBox('已屏蔽，只影响你这台设备。'); }
           if (m === 'report') report(id);
           if (m === 'del') del(id, false);
           if (m === 'hard') del(id, true);
