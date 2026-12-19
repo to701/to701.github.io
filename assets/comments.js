@@ -251,15 +251,15 @@
       if (old) old.parentNode.removeChild(old);
       var box = document.createElement('div');
       box.className = 'cm-menu';
-      box.innerHTML = '<button type="button" data-m="block">' + (mine ? '删除（只删我这边）' : '屏蔽这条') + '</button>'
+      box.innerHTML = '<button type="button" data-m="block">' + (mine ? '删除（只对我）' : '屏蔽（只对我）') + '</button>'
         + '<button type="button" data-m="report">举报</button>'
-        + (st.admin ? '<button type="button" class="warn" data-m="del">删帖（所有人）</button>'
+        + (st.admin ? '<button type="button" class="warn" data-m="del">删帖（所有人都看不到）</button>'
                     + '<button type="button" class="warn" data-m="hard">彻底删除</button>' : '');
       it.querySelector('.cm-main').appendChild(box);
       Array.prototype.forEach.call(box.querySelectorAll('button'), function (b) {
         b.addEventListener('click', function () {
           var m = b.getAttribute('data-m');
-          if (m === 'block') { block(id); draw(); if (mine) alertBox('已从你这边去掉，别人看到的还在原位。'); }
+          if (m === 'block') { block(id); draw(); alertBox('已从你这台设备隐藏，别人（包括其他设备上的你）照常能看到。'); }
           if (m === 'report') report(id);
           if (m === 'del') del(id, false);
           if (m === 'hard') del(id, true);
