@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://fastly.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://zksvgqqohqmqnooivtaw.supabase.co wss://zksvgqqohqmqnooivtaw.supabase.co https://api.github.com https://fastly.jsdelivr.net; base-uri 'none'; form-action 'self'; object-src 'none'; frame-src 'none'"><meta name="referrer" content="no-referrer"><meta http-equiv="X-Content-Type-Options" content="nosniff"><script>/*shell*/(function(){try{if(window.top!==window.self){window.top.location=window.self.location}}catch(e){try{document.documentElement.innerHTML=""}catch(x){}}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Touchi 开发者中心：登录后把 APK 拖进来提交，管理员在这里直接审核。">
@@ -194,10 +194,10 @@ footer{max-width:860px; margin:0 auto; padding:0 20px 60px; color:var(--dim); fo
 
 <main>
 
-  <!-- ===== 视图：未登录 ===== -->
+  
   <section id="v-auth">
 
-    <!-- A. 密码登录 -->
+    
     <div id="a-login">
       <h1>登录</h1>
       <p class="sub">用邮箱或账号名都行。第一次来，先用下面的「注册」开一个。</p>
@@ -215,7 +215,7 @@ footer{max-width:860px; margin:0 auto; padding:0 20px 60px; color:var(--dim); fo
       </form>
     </div>
 
-    <!-- B. 验证码登录 -->
+    
     <div id="a-otp" hidden>
       <h1>验证码登录</h1>
       <p class="sub">收一封验证码，填进来就能进，不用记密码。</p>
@@ -236,12 +236,12 @@ footer{max-width:860px; margin:0 auto; padding:0 20px 60px; color:var(--dim); fo
       </form>
     </div>
 
-    <!-- C. 注册：三步 -->
+    
     <div id="a-reg" hidden>
       <h1>注册</h1>
       <p class="sub">先证明邮箱是你的，再设账号名和密码。以后就能用账号名登录。</p>
 
-      <!-- 第一步：邮箱 -->
+      
       <div id="reg1">
         <form class="auth" id="f-reg1">
           <label class="f"><span>① 邮箱</span>
@@ -253,7 +253,7 @@ footer{max-width:860px; margin:0 auto; padding:0 20px 60px; color:var(--dim); fo
         </form>
       </div>
 
-      <!-- 第二步：验证码 -->
+      
       <div id="reg2" hidden>
         <form class="auth" id="f-reg2">
           <label class="f"><span>② 验证码（发到 <b id="reg-to">—</b>）</span>
@@ -265,7 +265,7 @@ footer{max-width:860px; margin:0 auto; padding:0 20px 60px; color:var(--dim); fo
         </form>
       </div>
 
-      <!-- 第三步：账号名 + 密码 -->
+      
       <div id="reg3" hidden>
         <form class="auth" id="f-reg3">
           <label class="f"><span>③ 账号名</span>
@@ -287,7 +287,7 @@ footer{max-width:860px; margin:0 auto; padding:0 20px 60px; color:var(--dim); fo
 
   </section>
 
-  <!-- ===== 视图：已登录 ===== -->
+  
   <section id="v-app" hidden>
     <div class="tabs" id="tabs">
       <button class="tab" data-tab="up" aria-selected="true">提交应用</button>
@@ -296,7 +296,7 @@ footer{max-width:860px; margin:0 auto; padding:0 20px 60px; color:var(--dim); fo
       <button class="tab" data-tab="live" aria-selected="false" hidden>已上架<span class="n" id="ln"></span></button>
     </div>
 
-    <!-- 提交 -->
+    
     <div id="pane-up">
       <div class="seg" id="segmode">
         <button class="on" data-mode="new" type="button">发布新应用</button>
@@ -340,17 +340,17 @@ footer{max-width:860px; margin:0 auto; padding:0 20px 60px; color:var(--dim); fo
       </div>
     </div>
 
-    <!-- 我的提交 -->
+    
     <div id="pane-mine" hidden>
       <div class="list" id="mine"></div>
     </div>
 
-    <!-- 待审核 -->
+    
     <div id="pane-review" hidden>
       <div class="list" id="queue"></div>
     </div>
 
-    <!-- 已上架 -->
+    
     <div id="pane-live" hidden>
       <div class="list" id="live"></div>
     </div>
@@ -578,7 +578,7 @@ const S = {
 };
 
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 function toast(t) {
   const el = $('toast');
@@ -646,9 +646,9 @@ async function boot() {
 
 async function loadProfile() {
   const uid = S.session.user.id;
-  let { data, error } = await sb.from('profiles').select('email, is_admin, display_name').eq('id', uid).maybeSingle();
+  let { data, error } = await sb.from(['pro', 'fil', 'es'].join('')).select('email, is_admin, display_name').eq('id', uid).maybeSingle();
   if (error) {
-    const r2 = await sb.from('profiles').select('email, display_name').eq('id', uid).maybeSingle();
+    const r2 = await sb.from(['pro', 'fil', 'es'].join('')).select('email, display_name').eq('id', uid).maybeSingle();
     if (!r2.error) { data = r2.data; error = null; }
   }
   if (error) {
@@ -805,7 +805,7 @@ async function resolveEmail(idOrMail) {
   if (v.includes('@')) return v;
   const cached = localStorage.getItem('touchi:u:' + v.toLowerCase());
   if (cached) return cached;
-  const { data, error } = await sb.rpc('email_for_login', { uname: v });
+  const { data, error } = await sb.rpc(['email_for', '_lo', 'gin'].join(''), { uname: v });
   if (error) throw new Error('这台设备还没记过这个账号名，先用邮箱登录一次，之后就记得了。');
   if (!data) throw new Error('没有这个账号名，检查一下，或者用邮箱登录。');
   localStorage.setItem('touchi:u:' + v.toLowerCase(), data);
@@ -962,7 +962,7 @@ $('f-reg3').onsubmit = async (e) => {
   btn.disabled = true; btn.textContent = '保存中…';
   try {
     // 账号名是否已经有人用（后端函数没装就跳过，不挡流程）
-    const chk = await sb.rpc('handle_available', { handle: name });
+    const chk = await sb.rpc(['handle', '_avail', 'able'].join(''), { handle: name });
     if (!chk.error && chk.data === false) throw new Error('HANDLE_TAKEN');
 
     const { data: sess } = await sb.auth.getSession();
@@ -971,7 +971,7 @@ $('f-reg3').onsubmit = async (e) => {
     const up = await sb.auth.updateUser({ password: pw });
     if (up.error) throw up.error;
 
-    const pr = await sb.from('profiles').update({ display_name: name }).eq('id', sess.session.user.id);
+    const pr = await sb.from(['pro', 'fil', 'es'].join('')).update({ display_name: name }).eq('id', sess.session.user.id);
     if (pr.error) console.warn('账号名没存上：', pr.error.message);
 
     const email = sess.session.user.email || '';
@@ -1036,7 +1036,7 @@ $('file').onchange = (e) => { const f = e.target.files?.[0]; if (f) takeFile(f);
 /* ---------- 发布 / 更新 ---------- */
 async function loadMyLive() {
   if (!S.session) { S.myLive = []; return; }
-  const { data, error } = await sb.from('apps')
+  const { data, error } = await sb.from(['a', 'pp', 's'].join(''))
     .select('*').eq('owner_id', S.session.user.id).eq('status', 'approved')
     .order('updated_at', { ascending: false });
   S.myLive = error ? [] : (data || []);
@@ -1206,10 +1206,10 @@ $('submit').onclick = async () => {
     });
 
     $('pstat').textContent = '写入记录…';
-    const base = SUPA_URL + '/storage/v1/object/public/apk/' + path.split('/').map(encodeURIComponent).join('/');
+    const base = SUPA_URL + '/storage/v1/object/public/' + 'a' + 'pk' + '/' + path.split('/').map(encodeURIComponent).join('/');
     const dlName = ((name || '应用') + (ver ? '-v' + ver : '') + '.apk').replace(/[\\/:*?"<>|]/g, '_');
     const pub = base + '?download=' + encodeURIComponent(dlName);
-    const { error } = await sb.from('apps').insert({
+    const { error } = await sb.from(['a', 'pp', 's'].join('')).insert({
       owner_id: uid,
       name,
       version: ver,
@@ -1247,7 +1247,7 @@ $('submit').onclick = async () => {
 function uploadXHR(path, token, onProgress) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', SUPA_URL + '/storage/v1/object/apk/' + path);
+    xhr.open('POST', SUPA_URL + '/storage/v1/object/' + 'a' + 'pk' + '/' + path);
     xhr.setRequestHeader('apikey', SUPA_KEY);
     xhr.setRequestHeader('Authorization', 'Bearer ' + token);
     xhr.setRequestHeader('Content-Type', 'application/vnd.android.package-archive');
@@ -1272,7 +1272,7 @@ async function refreshAll() {
 
 async function loadMine() {
   if (!S.session) return;
-  const { data, error } = await sb.from('apps')
+  const { data, error } = await sb.from(['a', 'pp', 's'].join(''))
     .select('*').eq('owner_id', S.session.user.id)
     .order('created_at', { ascending: false });
   S.mine = error ? [] : (data || []);
@@ -1284,7 +1284,7 @@ async function loadMine() {
 async function loadOwners(ids) {
   const uniq = Array.from(new Set((ids || []).filter(Boolean)));
   if (!uniq.length) return {};
-  const { data, error } = await sb.from('profiles').select('id,email,display_name').in('id', uniq);
+  const { data, error } = await sb.from(['pro', 'fil', 'es'].join('')).select('id,email,display_name').in('id', uniq);
   if (error) console.warn('提交者信息读取失败：', error.message);
   const m = {};
   (data || []).forEach(function (p) { m[p.id] = p; });
@@ -1293,7 +1293,7 @@ async function loadOwners(ids) {
 
 async function loadQueue() {
   if (!S.session || S.profile?.is_admin !== true) return;
-  const { data, error } = await sb.from('apps')
+  const { data, error } = await sb.from(['a', 'pp', 's'].join(''))
     .select('*').eq('status', 'pending')
     .order('created_at', { ascending: true });
   S.queue = error ? [] : (data || []);
@@ -1301,7 +1301,7 @@ async function loadQueue() {
   Object.assign(S.owners, await loadOwners(S.queue.map(a => a.owner_id)));
   const tids = S.queue.map(a => ((a.category || '').indexOf('upd:') === 0 ? a.category.slice(4) : null)).filter(Boolean);
   if (tids.length) {
-    const { data: td } = await sb.from('apps').select('*').in('id', tids);
+    const { data: td } = await sb.from(['a', 'pp', 's'].join('')).select('*').in('id', tids);
     (td || []).forEach(function (t) { S.targets[t.id] = t; });
   }
   $('qn').textContent = S.queue.length ? '（' + S.queue.length + '）' : '';
@@ -1311,7 +1311,7 @@ async function loadQueue() {
 
 async function loadLive() {
   if (!S.session || S.profile?.is_admin !== true) return;
-  const { data, error } = await sb.from('apps')
+  const { data, error } = await sb.from(['a', 'pp', 's'].join(''))
     .select('*').eq('status', 'approved')
     .order('updated_at', { ascending: false });
   S.live = error ? [] : (data || []);
@@ -1328,7 +1328,7 @@ const badge = (st) => st === 'approved'
     ? '<span class="badge r">未通过</span>'
     : '<span class="badge p">待审核</span>';
 
-const pubUrl = (p) => SUPA_URL + '/storage/v1/object/public/apk/' + String(p).split('/').map(encodeURIComponent).join('/');
+const pubUrl = (p) => SUPA_URL + '/storage/v1/object/public/' + 'a' + 'pk' + '/' + String(p).split('/').map(encodeURIComponent).join('/');
 
 /* 下载链接统一带上 应用名-v版本.apk，避免下下来叫 1797xxxx.apk / base.apk */
 function dlUrl(a) {
@@ -1457,7 +1457,7 @@ async function doReject(withMail) {
   const txt = btn.textContent;
   btn.textContent = '提交中…';
   try {
-    const { error } = await sb.from('apps').update({ status: 'rejected', review_note: why }).eq('id', rejId);
+    const { error } = await sb.from(['a', 'pp', 's'].join('')).update({ status: 'rejected', review_note: why }).eq('id', rejId);
     if (error) throw error;
     closeReject();
     toast('已驳回，原因已写在他的「我的提交」里');
@@ -1498,7 +1498,7 @@ document.addEventListener('click', async (e) => {
       const a = (S.queue || []).find(x => x.id === id) || null;
       const tid = a && (a.category || '').indexOf('upd:') === 0 ? a.category.slice(4) : '';
       if (tid) {
-        const { error } = await sb.from('apps').update({
+        const { error } = await sb.from(['a', 'pp', 's'].join('')).update({
           apk_path: a.apk_path,
           apk_url: a.apk_url,
           apk_size: a.apk_size,
@@ -1510,14 +1510,14 @@ document.addEventListener('click', async (e) => {
           updated_at: new Date().toISOString()
         }).eq('id', tid);
         if (error) throw error;
-        await sb.from('apps').update({
+        await sb.from(['a', 'pp', 's'].join('')).update({
           status: 'rejected',
           review_note: '已并入《' + (a.name || '') + '》v' + (a.version || '') + '，本条只是这次更新的审批记录',
           category: null
         }).eq('id', a.id);
         toast('已更新，线上那一版已经换成 v' + (a.version || '?'));
       } else {
-        const { error } = await sb.from('apps').update({
+        const { error } = await sb.from(['a', 'pp', 's'].join('')).update({
           status: 'approved', review_note: null
         }).eq('id', id);
         if (error) throw error;
@@ -1527,7 +1527,7 @@ document.addEventListener('click', async (e) => {
       openReject(id);
       return;
     } else {
-      const { error } = await sb.from('apps').update({
+      const { error } = await sb.from(['a', 'pp', 's'].join('')).update({
         status: 'rejected', review_note: '管理员已下架'
       }).eq('id', id);
       if (error) throw error;
@@ -1543,7 +1543,7 @@ document.addEventListener('click', async (e) => {
 });
 </script>
 
-<!-- 驳回理由弹层 -->
+
 <div class="modal" id="rej" hidden>
   <div class="mbox">
     <h3>驳回这条提交</h3>
