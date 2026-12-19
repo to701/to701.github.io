@@ -358,7 +358,7 @@ function toast(t) {
 }
 
 /* ===== 全站唯一的数字源：接上 SMTP 后只改这三行 ===== */
-const OTP_LEN = 8;        // 验证码位数
+const OTP_LEN = 6;        // 验证码位数（跟后台 mailer_otp_length 一致）
 const OTP_TTL_MIN = 5;    // 有效期（分钟）
 const HOUR_CAP = 12;      // 每个邮箱每小时最多收几封
 const SEND_GAP = 120;     // 两次发送之间至少隔几秒
