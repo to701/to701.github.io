@@ -39,9 +39,11 @@ button{font:inherit}
 .top-in{max-width:980px;margin:0 auto;display:flex;align-items:center;gap:12px;width:100%}
 .logo{font-size:13.5px;font-weight:700;letter-spacing:-.005em;margin-right:auto}
 .top .brand{font-size:12.5px;color:var(--dim);letter-spacing:.01em;margin-right:10px}
-.top .avatar{margin-left:10px;width:32px;height:32px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--tint);display:flex;align-items:center;justify-content:center;padding:0;overflow:hidden;cursor:pointer}
-.top .avatar svg{width:19px;height:19px;fill:var(--dim)}
-.top .avatar .ava{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:var(--text);color:var(--bg);font-size:15px;line-height:1}
+.top .avatar{margin-left:10px;width:32px;height:32px;flex:none;border-radius:50%;border:1px solid var(--line);background:#e4e4ea;display:flex;align-items:center;justify-content:center;padding:0;overflow:hidden;cursor:pointer}
+.top .avatar svg{width:20px;height:20px;fill:#fff}
+.top .avatar .ava{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#e4e4ea;color:#fff;font-size:15px;line-height:1}
+.top .avatar .ava.emo{background:var(--text);color:var(--bg)}
+.top .avatar img{width:100%;height:100%;object-fit:cover;display:block}
 .top .avatar:active{transform:scale(.96)}
 html[data-theme="dark"]{--bg:#0b0b0f;--card:#0f0f14;--line:#24242c;--line-2:#1a1a21;--text:#f2f2f5;--muted:#a6a6b2;--dim:#7c7c88;--accent:#f2f2f5;--tint:#16161c;color-scheme:dark}
 /* 夜间白线显粗，两边各收 2px */
@@ -568,12 +570,19 @@ html[data-theme="dark"] .row,html[data-theme="dark"] .foot,html[data-theme="dark
   }
   var avBtn = document.getElementById('avatarbtn');
   var SS = curSession();
+  var DEFAV = '<svg viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="4.2"/><path d="M3.9 21.7c0-4.5 3.6-7.3 8.1-7.3s8.1 2.8 8.1 7.3z"/></svg>';
+  var av = '';
   if (SS) {
     var pp = {};
     try { pp = JSON.parse(localStorage.getItem('touchi:profile:' + SS.user.id) || '{}') || {}; } catch (e) {}
-    avBtn.innerHTML = '<span class="ava">' + (pp.av || '★') + '</span>';
+    av = pp.av || '';
+  }
+  if (/^data:image\//.test(av)) {
+    avBtn.innerHTML = '<img src="' + av + '" alt="">';
+  } else if (av) {
+    avBtn.innerHTML = '<span class="ava emo">' + av + '</span>';
   } else {
-    avBtn.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2"/><path d="M3.6 22c0-4.6 3.8-7.4 8.4-7.4S20.4 17.4 20.4 22z"/></svg>';
+    avBtn.innerHTML = DEFAV;
   }
   avBtn.addEventListener('click', function () {
     location.href = 'account.html' + (SS ? '' : '?mode=signup');

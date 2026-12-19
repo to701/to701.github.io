@@ -66,8 +66,11 @@ html[data-theme="dark"] .msg.bad{color:#ff8b80}
 
 /* ---- 已登录：资料 ---- */
 .prof{display:flex;align-items:center;gap:14px;padding:6px 0 20px}
-.ava{flex:none;width:66px;height:66px;border-radius:50%;background:var(--text);color:var(--bg);
+.ava{flex:none;width:66px;height:66px;border-radius:50%;background:#e4e4ea;color:#fff;
   display:flex;align-items:center;justify-content:center;font-size:27px;line-height:1;overflow:hidden;border:1px solid var(--line)}
+.ava.emo{background:var(--text);color:var(--bg)}
+.ava img{width:100%;height:100%;object-fit:cover;display:block}
+.ava svg{width:70%;height:70%;fill:#fff}
 .ava.sm{width:34px;height:34px;font-size:16px}
 .pinfo{min-width:0}
 .pinfo h1{margin:0 0 4px;font-size:18px;font-weight:700;letter-spacing:-.01em;word-break:break-all}
@@ -125,6 +128,8 @@ html[data-theme="dark"] .srow.quit{border-color:#000}
 .avgrid button{aspect-ratio:1;border:1px solid var(--line);border-radius:8px;font-size:21px;
   display:flex;align-items:center;justify-content:center}
 .avgrid button.on{border-color:var(--text);box-shadow:0 0 0 2px var(--text) inset}
+.avgrid button.up{color:var(--dim);font-size:17px;font-weight:300}
+.avgrid button img{width:100%;height:100%;object-fit:cover;border-radius:7px}
 
 /* 暗色下把线收进来 2px：白线在夜里显粗 */
 html[data-theme="dark"] .item,
@@ -170,6 +175,11 @@ html[data-theme="dark"] .top{border-bottom-color:#2b2b34}
   var SUPA = 'https://zksvgqqohqmqnooivtaw.supabase.co';
   var SKEY = 'sb_publishable_EiMOp2ou6FzQ14LtQg5BoA_P1RWBkKo';
   var AVS = ['★', '●', '▲', '◆', '✦', '☾', '✚', '❖'];
+  function avHTML(v){
+    if (v && v.indexOf('data:image/') === 0) return '<div class="ava"><img src="' + v + '" alt=""></div>';
+    if (v) return '<div class="ava emo">' + esc(v) + '</div>';
+    return '<div class="ava"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="4.2"/><path d="M3.9 21.7c0-4.5 3.6-7.3 8.1-7.3s8.1 2.8 8.1 7.3z"/></svg></div>';
+  }
 
   var main = document.getElementById('main');
   var ttl = document.getElementById('ttl');
@@ -382,7 +392,7 @@ html[data-theme="dark"] .top{border-bottom-color:#2b2b34}
 
     main.innerHTML =
       '<div class="prof">'
-      + '<div class="ava">' + esc(p.av || '★') + '</div>'
+      + avHTML(p.av)
       + '<div class="pinfo"><h1>' + esc(name) + '</h1><p>' + esc(u.email || '') + '</p></div>'
       + '</div>'
       + '<div class="sec"><h2>下载过的应用</h2>' + dlHtml + '</div>'
@@ -400,21 +410,50 @@ html[data-theme="dark"] .top{border-bottom-color:#2b2b34}
     var html = '<h4>管理账号</h4><p class="tip">昵称和头像只存在这台设备上，不上传。</p>'
       + '<div class="fld"><label>昵称</label><input id="nk" type="text" maxlength="16" value="' + esc(p.name) + '" placeholder="起个名字"></div>'
       + '<div class="fld" style="margin-top:12px"><label>头像</label><div class="avgrid" id="avg">'
-      + AVS.map(function (a) { return '<button type="button" data-av="' + a + '"' + (a === (p.av || '★') ? ' class="on"' : '') + '>' + a + '</button>'; }).join('')
-      + '</div></div>'
+      + AVS.map(function (a) { return '<button type="button" data-av="' + a + '"' + (a === p.av ? ' class="on"' : '') + '>' + a + '</button>'; }).join('')
+      + '<button type="button" class="up" id="avup">＋</button>'
+      + '</div><p class="tip" style="margin-top:8px">点「＋」从相册选一张，或者用上面的图案；不选用默认头像。</p>'
+      + '<input type="file" id="avfile" accept="image/*" style="display:none"></div>'
       + '<div class="row2"><button class="btn ghost" id="c" type="button">取消</button><button class="btn" id="ok" type="button">保存</button></div>';
     var box = openDlg(html);
-    var chosen = p.av || '★';
-    Array.prototype.forEach.call(box.querySelectorAll('#avg button'), function (b) {
+    var chosen = p.av || '';
+    var up = box.querySelector('#avup'), file = box.querySelector('#avfile');
+    if (/^data:image\//.test(chosen)) { up.classList.add('on'); up.innerHTML = '<img src="' + chosen + '" alt="">'; }
+    Array.prototype.forEach.call(box.querySelectorAll('#avg button[data-av]'), function (b) {
       b.addEventListener('click', function () {
         chosen = b.getAttribute('data-av');
         Array.prototype.forEach.call(box.querySelectorAll('#avg button'), function (x) { x.classList.toggle('on', x === b); });
+        up.innerHTML = '＋';
       });
+    });
+    up.addEventListener('click', function () { file.click(); });
+    file.addEventListener('change', function () {
+      var f = file.files && file.files[0];
+      if (!f) return;
+      var fr = new FileReader();
+      fr.onload = function () {
+        var im = new Image();
+        im.onload = function () {
+          var S = 240, r = Math.min(1, S / Math.max(im.width, im.height));
+          var c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(im.width * r));
+          c.height = Math.max(1, Math.round(im.height * r));
+          var x = c.getContext('2d');
+          x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+          x.drawImage(im, 0, 0, c.width, c.height);
+          chosen = c.toDataURL('image/jpeg', 0.86);
+          Array.prototype.forEach.call(box.querySelectorAll('#avg button'), function (x2) { x2.classList.remove('on'); });
+          up.classList.add('on');
+          up.innerHTML = '<img src="' + chosen + '" alt="">';
+        };
+        im.src = fr.result;
+      };
+      fr.readAsDataURL(f);
     });
     box.querySelector('#c').addEventListener('click', closeDlg);
     box.querySelector('#ok').addEventListener('click', function () {
       var nm = (box.querySelector('#nk').value || '').trim();
-      var np = { name: nm || p.name || '未命名', av: chosen };
+      var np = { name: nm || p.name || '未命名', av: chosen || '' };
       saveProfile(currentSession.user.id, np);
       closeDlg(); closeSheet(); userView(currentSession);
     });
