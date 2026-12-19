@@ -333,8 +333,16 @@
         st.busy = false;
         if (btn) btn.disabled = false;
         if (r.ok) { st.replyTo = null; load(); return; }
-        if (r.status === 401 || r.status === 403) alertBox('登录过期了，重新登录再发。');
-        else alertBox('没发出去，稍后再试。');
+        if (r.status === 401 || r.status === 403) { alertBox('登录过期了，重新登录再发。'); return; }
+        if (r.status === 400) {
+          return r.json().then(function (d) {
+            var msg = String((d && (d.message || d.hint)) || '');
+            alertBox(/5 条/.test(msg) ? '你在这个应用已经发了 5 条评论。'
+              : /10 条/.test(msg) ? '你的回复已经满 10 条了。'
+              : '没发出去，稍后再试。');
+          }).catch(function () { alertBox('没发出去，稍后再试。'); });
+        }
+        alertBox('没发出去，稍后再试。');
       }).catch(function () {
         st.busy = false;
         if (btn) btn.disabled = false;
