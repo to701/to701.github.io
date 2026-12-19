@@ -128,6 +128,20 @@ textarea{resize:vertical; min-height:62px}
   color:var(--dim); white-space:nowrap;
 }
 .badge.p{border-color:#d9d9d9; color:#5a5a5a; background:#fafafa}
+.modal{position:fixed; inset:0; background:rgba(17,17,17,.38); display:flex; align-items:center; justify-content:center; padding:20px; z-index:60}
+.modal[hidden]{display:none}
+.mbox{background:#fff; border-radius:10px; padding:22px; width:100%; max-width:440px; box-shadow:0 18px 50px rgba(0,0,0,.18)}
+.mbox h3{margin:0 0 4px; font-size:17px; font-weight:600}
+.mbox .sub{font-size:12.5px; color:var(--dim); margin:0 0 4px; word-break:break-all}
+.chips{display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 10px}
+.chips button{border:1px solid #e3e3e6; background:#fff; border-radius:999px; padding:7px 12px; font-size:12.5px; color:#444; cursor:pointer; font-family:inherit; transition:border-color .15s, color .15s}
+.chips button:hover{border-color:#111; color:#111}
+.chips button.on{border-color:#111; color:#fff; background:#111}
+.mbox textarea{width:100%; border:1px solid #e3e3e6; border-radius:7px; padding:11px 12px; font:inherit; font-size:13.5px; resize:vertical; outline:none; box-sizing:border-box; min-height:76px}
+.mbox textarea:focus{border-color:#111}
+.mbox .acts{display:flex; gap:10px; margin:16px 0 0}
+.mbox .acts .btn{flex:1}
+
 .badge.a{background:#111; border-color:#111; color:#fff}
 .badge.r{border-color:#e0c6c6; color:#a03030; background:#fdf7f7}
 .btn.sm{padding:7px 13px; font-size:13px; border-radius:8px}
@@ -987,6 +1001,54 @@ function rowLive(a) {
   </article>`;
 }
 
+/* 驳回理由弹层 */
+let rejId = null;
+function openReject(id) {
+  rejId = id;
+  const row = (S.queue || []).find(a => a.id === id);
+  $('rej-name').textContent = row ? (row.name + (row.version ? '  v' + row.version : '')) : '';
+  $('rej-note').value = '';
+  $('m-rej').textContent = ''; $('m-rej').className = 'msg';
+  Array.from($('rej-chips').children).forEach(b => b.classList.remove('on'));
+  $('rej').hidden = false;
+  setTimeout(() => $('rej-note').focus(), 30);
+}
+function closeReject() { $('rej').hidden = true; rejId = null; }
+
+$('rej-chips').onclick = (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const ta = $('rej-note');
+  const was = b.classList.contains('on');
+  Array.from($('rej-chips').children).forEach(x => x.classList.remove('on'));
+  if (was) { ta.value = ''; ta.focus(); return; }
+  b.classList.add('on');
+  ta.value = b.dataset.full || b.textContent.trim();
+  ta.focus();
+};
+
+$('rej-cancel').onclick = closeReject;
+$('rej').onclick = (e) => { if (e.target === $('rej')) closeReject(); };
+
+$('rej-ok').onclick = async () => {
+  const why = $('rej-note').value.trim();
+  if (!why) { $('m-rej').className = 'msg bad'; $('m-rej').textContent = '写一句原因再驳回，开发者才知道怎么改。'; $('rej-note').focus(); return; }
+  const btn = $('rej-ok');
+  btn.disabled = true; btn.textContent = '提交中…';
+  try {
+    const { error } = await sb.from('apps').update({ status: 'rejected', review_note: why }).eq('id', rejId);
+    if (error) throw error;
+    closeReject();
+    toast('已驳回，原因已写在他的「我的提交」里');
+    await refreshAll();
+  } catch (err) {
+    $('m-rej').className = 'msg bad';
+    $('m-rej').textContent = CN(err.message || err);
+  } finally {
+    btn.disabled = false; btn.textContent = '确认驳回';
+  }
+};
+
 /* 审核动作（事件委托） */
 document.addEventListener('click', async (e) => {
   const ok = e.target.closest('[data-ok]');
@@ -1004,13 +1066,8 @@ document.addEventListener('click', async (e) => {
       if (error) throw error;
       toast('已通过，商店里会看到它');
     } else if (no) {
-      const why = prompt('写一句没通过的原因，会显示给开发者：', '安装包打不开，请重新导出后上传。');
-      if (why === null) return;
-      const { error } = await sb.from('apps').update({
-        status: 'rejected', review_note: why.trim() || '未说明'
-      }).eq('id', id);
-      if (error) throw error;
-      toast('已拒绝');
+      openReject(id);
+      return;
     } else {
       const { error } = await sb.from('apps').update({
         status: 'rejected', review_note: '管理员已下架'
@@ -1027,5 +1084,25 @@ document.addEventListener('click', async (e) => {
   }
 });
 </script>
+
+<!-- 驳回理由弹层 -->
+<div class="modal" id="rej" hidden>
+  <div class="mbox">
+    <h3>驳回这条提交</h3>
+    <p class="sub" id="rej-name">—</p>
+    <div class="chips" id="rej-chips">
+      <button type="button" data-full="安装包打不开，请重新打包后再传。">安装包打不开</button>
+      <button type="button" data-full="版本号和安装包里写的不一致，请改正后重传。">版本号不一致</button>
+      <button type="button" data-full="应用名称或图标不合规，请调整后重传。">名称或图标不合规</button>
+      <button type="button" data-full="和已上架的应用重复了，请换一个版本或说明区别。">和已上架的重复</button>
+    </div>
+    <textarea id="rej-note" rows="3" placeholder="写清楚原因，开发者能在「我的提交」里看到"></textarea>
+    <p class="msg" id="m-rej"></p>
+    <div class="acts">
+      <button class="btn out" id="rej-cancel" type="button">取消</button>
+      <button class="btn" id="rej-ok" type="button">确认驳回</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>
