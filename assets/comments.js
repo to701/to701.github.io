@@ -118,7 +118,7 @@
     if (!el || !key) return;
     addCSS();
 
-    var st = { list: [], replyTo: null, busy: false, admin: false, dead: false, hasDev: true };
+    var st = { list: [], replyTo: null, busy: false, admin: false, dead: false };
 
     function pad2(n) { return (n < 10 ? '0' : '') + n; }
     function fmtTime(iso) {
@@ -127,22 +127,6 @@
       var diff = Date.now() - d.getTime();
       if (diff >= 0 && diff < 86400000) return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
       return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
-    }
-    function devName() {
-      var ua = navigator.userAgent || '';
-      var m = ua.match(/Android\s+[\d.]+;\s*([^;)]+?)(?:\s+Build|\s*\))/i);
-      if (m) {
-        var v = m[1].replace(/\s*wv$/, '').trim();
-        if (v && !/^K$/i.test(v)) return v;
-      }
-      if (/iPhone/.test(ua)) return 'iPhone';
-      if (/iPad/.test(ua)) return 'iPad';
-      if (/Windows NT 10/.test(ua)) return 'Windows';
-      if (/Windows NT/.test(ua)) return 'Windows';
-      if (/Mac OS X|Macintosh/.test(ua)) return 'Mac';
-      if (/Linux/.test(ua)) return 'Linux';
-      if (/HarmonyOS/.test(ua)) return 'HarmonyOS';
-      return '';
     }
     el.innerHTML = '<div class="cm"><p class="cm-empty">读取评论…</p></div>';
 
@@ -159,17 +143,15 @@
 
     function load() {
       var s0 = session();
-      var sel = 'id,parent_id,body,created_at,who,is_owner,is_mine' + (st.hasDev ? ',device' : '');
-      api('/rest/v1/comments_public?select=' + sel
+      api('/rest/v1/comments_public?select=id,parent_id,body,created_at,who,is_owner,is_mine'
         + '&app_key=eq.' + encodeURIComponent(key) + '&order=created_at.asc&limit=300',
         s0 ? { token: s0.access_token } : undefined)
         .then(function (r) {
-          if (r.status === 400 && st.hasDev) { st.hasDev = false; return load(); }
-          if (r.status === 404) { st.dead = true; return null; }
+          if (r.status === 404 || r.status === 400) { st.dead = true; return []; }
           if (!r.ok) throw new Error('http ' + r.status);
           return r.json();
         })
-        .then(function (list) { if (list === null) { draw(); return; } st.list = list || []; draw(); })
+        .then(function (list) { st.list = list || []; draw(); })
         .catch(function () { st.dead = true; draw(); });
     }
 
@@ -238,7 +220,7 @@
         + '<div class="cm-acts">'
         + '<button type="button" data-act="reply">回复</button>'
         + '<button type="button" data-act="more">⋯</button>'
-        + '<span class="cm-dev">' + esc([(c.device || '').trim(), fmtTime(c.created_at)].filter(Boolean).join(' · ')) + '</span>'
+        + '<span class="cm-dev">' + esc(fmtTime(c.created_at)) + '</span>'
         + '</div></div></div>';
     }
 
@@ -363,22 +345,14 @@
       var btn = document.getElementById('cm-send');
       if (btn) btn.disabled = true;
 
-      function send(withDev) {
-        var payload = {
+      api('/rest/v1/app_comments', {
+        method: 'POST', token: s.access_token,
+        headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify({
           app_key: key, user_id: s.user.id, body: body,
           parent_id: st.replyTo ? st.replyTo.id : null
-        };
-        if (withDev) payload.device = devName();
-        return api('/rest/v1/app_comments', {
-          method: 'POST', token: s.access_token,
-          headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-          body: JSON.stringify(payload)
-        }).then(function (r) {
-          if (r.status === 400 && withDev) return send(false);
-          return r;
-        });
-      }
-      send(st.hasDev).then(function (r) {
+        })
+      }).then(function (r) {
         st.busy = false;
         if (btn) btn.disabled = false;
         if (r.ok) { st.replyTo = null; load(); return; }
