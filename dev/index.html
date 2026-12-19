@@ -107,6 +107,9 @@ textarea{resize:vertical; min-height:62px}
 .grid2{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:16px 0 0}
 @media(max-width:560px){.grid2{grid-template-columns:1fr}}
 
+.fread{margin:10px 0 0; font-size:12.5px; color:var(--dim); line-height:1.65}
+.fread.hit{color:var(--ink)}
+.fread b{font-weight:600}
 .prog{height:4px; background:var(--fill); border-radius:4px; overflow:hidden; margin:16px 0 0}
 .prog i{display:block; height:100%; width:0; background:#111; transition:width .2s}
 .pstat{font-size:12.5px; color:var(--dim); margin:8px 0 0; font-variant-numeric:tabular-nums}
@@ -297,13 +300,14 @@ footer{max-width:860px; margin:0 auto; padding:0 20px 60px; color:var(--dim); fo
             <span class="sz" id="fsize">—</span>
             <button class="x" id="fclear" type="button">换一个</button>
           </div>
+          <p class="fread" id="fread" hidden></p>
         </div>
 
         <div class="grid2">
           <label class="f"><span>应用名</span><input type="text" id="aname" placeholder="例：偷吃自动续火花喵"></label>
           <label class="f"><span>版本</span><input type="text" id="aver" placeholder="例：3.2"></label>
         </div>
-        <label class="f"><span>包名（选填）</span><input type="text" id="apkg" placeholder="com.example.app"></label>
+        <label class="f"><span>包名（自动读取）</span><input type="text" id="apkg" placeholder="装完自动填，可改"></label>
         <label class="f"><span>一句话说明（选填）</span><textarea id="adsc" placeholder="这个应用是干什么的，装完要注意什么。"></textarea></label>
 
         <button class="btn" id="submit" type="button">提交审核</button>
@@ -333,6 +337,193 @@ footer{max-width:860px; margin:0 auto; padding:0 20px 60px; color:var(--dim); fo
 <footer>Touchi store · 开发者中心 · 提交的安装包只用于本店分发，随时可以撤回。</footer>
 <div class="toast" id="toast"></div>
 
+<script>
+/* APK 元信息解析：纯前端读 AndroidManifest.xml(二进制 AXML) + resources.arsc
+   返回 { package, versionName, versionCode, label } */
+(function (root) {
+  const u16 = (d, o) => d[o] | (d[o + 1] << 8);
+  const i32 = (d, o) => d[o] | (d[o + 1] << 8) | (d[o + 2] << 16) | (d[o + 3] << 24);
+  const u32 = (d, o) => (d[o] | (d[o + 1] << 8) | (d[o + 2] << 16) | (d[o + 3] << 24)) >>> 0;
+
+  function zipFind(d, name) {
+    let e = -1;
+    const min = Math.max(0, d.length - 66000);
+    for (let i = d.length - 22; i >= min; i--) {
+      if (u32(d, i) === 0x06054b50) { e = i; break; }
+    }
+    if (e < 0) throw new Error('不是有效的 APK（压缩包结构有问题）');
+    const count = u16(d, e + 10);
+    let p = u32(d, e + 16);
+    for (let i = 0; i < count; i++) {
+      if (u32(d, p) !== 0x02014b50) break;
+      const method = u16(d, p + 10);
+      const csize = u32(d, p + 20);
+      const nlen = u16(d, p + 28), elen = u16(d, p + 30), clen = u16(d, p + 32);
+      const lo = u32(d, p + 42);
+      const nm = new TextDecoder().decode(d.subarray(p + 46, p + 46 + nlen));
+      if (nm === name) {
+        const lnlen = u16(d, lo + 26), lelen = u16(d, lo + 28);
+        const start = lo + 30 + lnlen + lelen;
+        return { method, csize, data: d.subarray(start, start + csize) };
+      }
+      p += 46 + nlen + elen + clen;
+    }
+    return null;
+  }
+
+  async function inflateRaw(bytes) {
+    if (typeof DecompressionStream === 'undefined') throw new Error('这个浏览器不支持解压');
+    const s = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return new Uint8Array(await new Response(s).arrayBuffer());
+  }
+
+  function readLen8(d, p) {
+    let v = d[p++];
+    if (v & 0x80) v = ((v & 0x7f) << 8) | d[p++];
+    return [v, p];
+  }
+
+  function parseStringPool(d, off) {
+    const hs = u16(d, off + 2);
+    const count = u32(d, off + 8);
+    const flags = u32(d, off + 16);
+    const stringsStart = u32(d, off + 20);
+    const utf8 = (flags & 0x100) !== 0;
+    const base = off + stringsStart;
+    const out = [];
+    for (let i = 0; i < count; i++) {
+      let p = base + u32(d, off + hs + i * 4);
+      if (utf8) {
+        let skip, len;
+        [skip, p] = readLen8(d, p);
+        [len, p] = readLen8(d, p);
+        out.push(new TextDecoder('utf-8').decode(d.subarray(p, p + len)));
+      } else {
+        let len = u16(d, p); p += 2;
+        if (len & 0x8000) { len = ((len & 0x7fff) << 16) | u16(d, p); p += 2; }
+        out.push(new TextDecoder('utf-16le').decode(d.subarray(p, p + len * 2)));
+      }
+    }
+    return out;
+  }
+
+  /* 解析 resources.arsc 里所有字符串型资源：resId -> string */
+  function parseArsc(d) {
+    const map = new Map();
+    if (!d || u16(d, 0) !== 0x0002) return map;
+    const end = Math.min(u32(d, 4), d.length);
+    let p = u16(d, 2);
+    let gpool = null;
+    while (p + 8 <= end) {
+      const t = u16(d, p), hs = u16(d, p + 2), sz = u32(d, p + 4);
+      if (!sz) break;
+      if (t === 0x0001) {
+        gpool = parseStringPool(d, p);
+      } else if (t === 0x0200) {
+        const pkgId = u32(d, p + 8);
+        const pkgEnd = Math.min(p + sz, end);
+        let q = p + hs;
+        let typeStrs = null;
+        while (q + 8 <= pkgEnd) {
+          const tt = u16(d, q), ths = u16(d, q + 2), tsz = u32(d, q + 4);
+          if (!tsz) break;
+          if (tt === 0x0001) {
+            if (!typeStrs) typeStrs = parseStringPool(d, q);
+          } else if (tt === 0x0201) {
+            const typeId = d[q + 8];
+            const entryCount = u32(d, q + 12);
+            const entriesStart = u32(d, q + 16);
+            const offBase = q + ths;
+            for (let i = 0; i < entryCount; i++) {
+              const eo = u32(d, offBase + i * 4);
+              if (eo === 0xffffffff) continue;
+              const ep = q + entriesStart + eo;
+              const flags = u16(d, ep + 2);
+              if (flags & 0x0001) continue; // 复合类型跳过
+              const vp = ep + u16(d, ep);
+              const dtype = d[vp + 3];
+              const data = u32(d, vp + 4);
+              if (dtype === 0x03 && gpool && data < gpool.length) {
+                map.set(((pkgId & 0xff) << 24 | (typeId & 0xff) << 16 | i) >>> 0, gpool[data]);
+              }
+            }
+          }
+          q += tsz;
+        }
+      }
+      p += sz;
+    }
+    return map;
+  }
+
+  function parseAxml(d) {
+    const OUT = { package: '', versionName: '', versionCode: '', label: '', labelRef: 0 };
+    if (u16(d, 0) !== 0x0003) throw new Error('AndroidManifest 解析失败');
+    let p = u16(d, 2);
+    const end = u32(d, 4);
+    let pool = null;
+    while (p + 8 <= end) {
+      const t = u16(d, p), hs = u16(d, p + 2), sz = u32(d, p + 4);
+      if (!sz) break;
+      if (t === 0x0001) {
+        pool = parseStringPool(d, p);
+      } else if (t === 0x0102) {
+        const nameIdx = u32(d, p + 20);
+        const attrStart = u16(d, p + 24), attrSize = u16(d, p + 26), attrCount = u16(d, p + 28);
+        const elName = pool ? pool[nameIdx] : '';
+        const attrs = {};
+        for (let i = 0; i < attrCount; i++) {
+          const a = p + 16 + attrStart + i * attrSize;
+          const nmIdx = u32(d, a + 4), rawIdx = i32(d, a + 8);
+          const dtype = d[a + 15];
+          const data = u32(d, a + 16);
+          attrs[pool ? pool[nmIdx] : ''] = { raw: rawIdx >= 0 ? pool[rawIdx] : null, dtype, data };
+        }
+        if (elName === 'manifest') {
+          if (attrs.package && attrs.package.raw) OUT.package = attrs.package.raw;
+          const vn = attrs.versionName;
+          if (vn) OUT.versionName = vn.raw || (vn.dtype === 0x03 && pool ? pool[vn.data] : '') || '';
+          const vc = attrs.versionCode;
+          if (vc) OUT.versionCode = vc.dtype === 0x10 ? String(vc.data | 0) : (vc.raw || String(vc.data));
+        } else if (elName === 'application') {
+          const lb = attrs.label;
+          if (lb) {
+            if (lb.raw) OUT.label = lb.raw;
+            else if (lb.dtype === 0x03 && pool) OUT.label = pool[lb.data];
+            else if (lb.dtype === 0x01) OUT.labelRef = lb.data >>> 0;
+          }
+        }
+      }
+      p += sz;
+    }
+    return OUT;
+  }
+
+  async function parseApk(buf) {
+    const d = new Uint8Array(buf);
+    const mf = zipFind(d, 'AndroidManifest.xml');
+    if (!mf) throw new Error('这个包里没有 AndroidManifest.xml');
+    let raw = mf.data;
+    if (mf.method === 8) raw = await inflateRaw(raw);
+    const info = parseAxml(raw);
+
+    if (!info.label && info.labelRef) {
+      const rs = zipFind(d, 'resources.arsc');
+      if (rs) {
+        let rd = rs.data;
+        if (rs.method === 8) rd = await inflateRaw(rd);
+        const map = parseArsc(rd);
+        const v = map.get(info.labelRef);
+        if (v) info.label = v;
+      }
+    }
+    return info;
+  }
+
+  root.parseApk = parseApk;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
 <script type="module">
 import { createClient } from 'https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
@@ -816,7 +1007,10 @@ document.addEventListener('drop', (e) => e.preventDefault());
 
 $('file').onchange = (e) => { const f = e.target.files?.[0]; if (f) takeFile(f); };
 
-function takeFile(f) {
+let readSeq = 0;
+const PH = { aname: '例：偷吃自动续火花喵', aver: '例：3.2', apkg: 'com.example.app' };
+
+async function takeFile(f) {
   if (!/\.apk$/i.test(f.name)) { toast('只收 .apk 文件'); return; }
   if (f.size > 100 * 1048576) { toast('超过 100 MB 了'); return; }
   S.file = f;
@@ -826,18 +1020,58 @@ function takeFile(f) {
   $('drop').hidden = true;
   $('pstat').textContent = '';
   $('prog').hidden = true;
+
+  const seq = ++readSeq;
+  const fr = $('fread');
+  fr.hidden = false;
+  fr.className = 'fread';
+  fr.textContent = '正在读这个包的信息…';
+  ['aname', 'aver', 'apkg'].forEach(function (id) {
+    $(id).value = ''; $(id).placeholder = '识别中…';
+  });
+
   const guess = f.name.replace(/\.apk$/i, '');
-  if (!$('aname').value) $('aname').value = guess.replace(/[-_]v?\d+(\.\d+)*$/i, '');
   const m = guess.match(/[-_]?v?(\d+(?:\.\d+){1,3})$/i);
-  if (m && !$('aver').value) $('aver').value = m[1];
-  $('aname').focus();
+  let info = null, why = '';
+  try {
+    info = await window.parseApk(await f.arrayBuffer());
+  } catch (err) {
+    why = (err && err.message) ? err.message : '读不出来';
+  }
+  if (seq !== readSeq || S.file !== f) return;
+
+  ['aname', 'aver', 'apkg'].forEach(function (id) { $(id).placeholder = PH[id]; });
+
+  if (info && (info.package || info.label || info.versionName)) {
+    $('aname').value = info.label || guess.replace(/[-_]v?\d+(\.\d+)*$/i, '');
+    $('aver').value = info.versionName || (m ? m[1] : '');
+    $('apkg').value = info.package || '';
+    const bits = [];
+    if (info.package) bits.push('包名 ' + esc(info.package));
+    if (info.versionCode) bits.push('版本代码 ' + esc(info.versionCode));
+    fr.className = 'fread hit';
+    fr.innerHTML = '已从安装包里读出：<b>' + esc(info.label || '应用名没写在包里') + '</b>'
+      + (info.versionName ? '　·　<b>v' + esc(info.versionName) + '</b>' : '')
+      + (bits.length ? '<br>' + bits.join('　·　') : '')
+      + '<br>这些都能改，确认一下再提交。';
+  } else {
+    $('aname').value = guess.replace(/[-_]v?\d+(\.\d+)*$/i, '');
+    $('aver').value = m ? m[1] : '';
+    $('apkg').value = '';
+    fr.className = 'fread';
+    fr.innerHTML = '没读到这个包的清单' + (why ? '（' + esc(why) + '）' : '')
+      + '，下面按文件名先填了个大概，自己核一下。';
+  }
 }
 
 $('fclear').onclick = () => {
+  readSeq++;
   S.file = null;
   $('file').value = '';
   $('meta').hidden = true;
   $('drop').hidden = false;
+  $('fread').hidden = true;
+  ['aname', 'aver', 'apkg'].forEach(function (id) { $(id).placeholder = PH[id]; });
 };
 
 /* ---------- 上传 ---------- */
@@ -868,7 +1102,9 @@ $('submit').onclick = async () => {
     });
 
     $('pstat').textContent = '写入记录…';
-    const pub = SUPA_URL + '/storage/v1/object/public/apk/' + path.split('/').map(encodeURIComponent).join('/');
+    const base = SUPA_URL + '/storage/v1/object/public/apk/' + path.split('/').map(encodeURIComponent).join('/');
+    const dlName = ((name || '应用') + (ver ? '-v' + ver : '') + '.apk').replace(/[\\/:*?"<>|]/g, '_');
+    const pub = base + '?download=' + encodeURIComponent(dlName);
     const { error } = await sb.from('apps').insert({
       owner_id: uid,
       name,

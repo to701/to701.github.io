@@ -75,6 +75,7 @@ button{font:inherit}
 .empty{display:none;margin:0;padding:34px 0;text-align:center;font-size:12.5px;color:var(--dim);line-height:1.8}
 .empty.on{display:block}
 
+.row .ph{width:100%; height:100%; background:#111; color:#fff; display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:700; line-height:1; letter-spacing:0}
 .chips{
   display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;
   margin:12px -18px 0;padding:0 18px 2px;
@@ -264,20 +265,28 @@ button{font:inherit}
 <script>
 (function () {
   var chips = document.querySelectorAll('#chips button');
-  var rows = document.querySelectorAll('#list .row');
+  function rows() { return document.querySelectorAll('#list .row'); }
   var q = document.getElementById('q');
   var clr = document.getElementById('clr');
   var empty = document.getElementById('empty');
   var cat = 'all';
 
-  Array.prototype.forEach.call(rows, function (r) {
+  function bind(r) {
     r._kw = (r.textContent || '').toLowerCase().replace(/\s+/g, ' ');
-  });
+    r.addEventListener('click', function (e) {
+      if (e.target.closest('.get')) return;
+      var dl = r.getAttribute('data-dl');
+      if (dl) { location.href = dl; return; }
+      var href = r.getAttribute('data-href');
+      if (href) location.href = href;
+    });
+  }
+  Array.prototype.forEach.call(rows(), bind);
 
   function apply() {
     var kw = (q.value || '').trim().toLowerCase();
     var n = 0;
-    Array.prototype.forEach.call(rows, function (r) {
+    Array.prototype.forEach.call(rows(), function (r) {
       var okCat = (cat === 'all' || r.getAttribute('data-cat') === cat);
       var okKw = !kw || r._kw.indexOf(kw) >= 0;
       var show = okCat && okKw;
@@ -344,13 +353,65 @@ button{font:inherit}
   q.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); q.blur(); } });
   clr.addEventListener('click', function () { q.value = ''; apply(); q.focus(); });
 
-  Array.prototype.forEach.call(rows, function (r) {
-    r.addEventListener('click', function (e) {
-      if (e.target.closest('.get')) return;
-      var href = r.getAttribute('data-href');
-      if (href) location.href = href;
+  /* 已上架的应用：从库里读 approved，插到列表最前面 */
+  var SUPA = 'https://zksvgqqohqmqnooivtaw.supabase.co';
+  var SKEY = 'sb_publishable_EiMOp2ou6FzQ14LtQg5BoA_P1RWBkKo';
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
-  });
+  }
+  function size(n) {
+    if (!n) return '';
+    return n > 1048576 ? (n / 1048576).toFixed(1).replace(/\.0$/, '') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  }
+  function card(a) {
+    var el = document.createElement('article');
+    el.className = 'row dyn';
+    el.setAttribute('data-cat', 'apk');
+    el.setAttribute('data-dl', a.apk_url || '');
+    var ico = a.icon_url
+      ? '<img src="' + esc(a.icon_url) + '" alt="" width="108" height="108" loading="lazy" decoding="async">'
+      : '<span class="ph">' + esc((a.name || '?').trim().slice(0, 1)) + '</span>';
+    var meta = [];
+    if (a.version) meta.push('v' + a.version);
+    if (a.apk_size) meta.push(size(a.apk_size));
+    if (a.package_name) meta.push(a.package_name);
+    el.innerHTML = '<span class="ico">' + ico + '</span>'
+      + '<div class="info"><h2>' + esc(a.name || '未命名') + '</h2>'
+      + '<p class="meta"><span class="fmt">APK</span>' + meta.map(esc).join(' · ') + '</p>'
+      + (a.description ? '<p class="desc">' + esc(a.description) + '</p>' : '')
+      + '</div>'
+      + '<div class="act"><a class="get" href="' + esc(a.apk_url || '#') + '" rel="noopener">获取</a></div>';
+    return el;
+  }
+
+  var url = SUPA + '/rest/v1/apps?select=name,version,package_name,description,apk_url,apk_size,icon_url,created_at'
+    + '&status=eq.approved&order=created_at.desc&limit=60';
+  fetch(url, { cache: 'no-store', headers: { apikey: SKEY, Authorization: 'Bearer ' + SKEY } })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (list) {
+      if (!list || !list.length) return;
+      var seen = {};
+      Array.prototype.forEach.call(document.querySelectorAll('#list .row:not(.dyn) h2'), function (h2) {
+        seen[h2.textContent.trim()] = 1;
+      });
+      var box = document.getElementById('list');
+      var added = 0;
+      list.forEach(function (a) {
+        if (!a.apk_url) return;
+        var nm = (a.name || '').trim();
+        if (seen[nm]) return;
+        seen[nm] = 1;
+        var el = card(a);
+        bind(el);
+        box.insertBefore(el, box.firstElementChild);
+        added++;
+      });
+      if (added) apply();
+    })
+    .catch(function () {});
 })();
 </script>
 
