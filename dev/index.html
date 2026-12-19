@@ -363,6 +363,7 @@ const CN = (m) => {
   if (/Password should be at least/i.test(s)) return '密码至少 6 位。';
   if (/invalid format/i.test(s)) return '邮箱格式不对。';
   if (/Email not confirmed/i.test(s)) return '邮箱还没确认，换一个邮箱或联系管理员。';
+  if (/over_email_send_rate_limit/i.test(s)) return '这一小时的发信额度用完了（每小时最多 2 封），过一会儿再试。';
   if (/rate limit|too many/i.test(s)) return '试得太快了，等一会儿再来。';
   if (/Failed to fetch|NetworkError|Load failed/i.test(s)) return '网络没通，检查一下连接。';
   if (/Bucket not found/i.test(s)) return '存储桶还没建好，稍后再试。';
@@ -465,8 +466,8 @@ function showAuth(which, step) {
   }
 }
 
-function startCd(btn) {
-  let n = 60;
+function startCd(btn, sec) {
+  let n = sec || 60;
   btn.disabled = true;
   btn.textContent = n + ' 秒后可重发';
   clearInterval(cdTimer);
@@ -477,7 +478,15 @@ function startCd(btn) {
   }, 1000);
 }
 
+let lastSent = { email: '', at: 0 };
+
 async function sendCode(email, btn, msgEl) {
+  const gap = 60 - Math.floor((Date.now() - lastSent.at) / 1000);
+  if (lastSent.email === email && gap > 0) {
+    if (msgEl) { msgEl.className = 'msg'; msgEl.textContent = '刚发过一封，' + gap + ' 秒后再试。本店每小时只放 2 封，省着用。'; }
+    startCd(btn, gap);
+    return false;
+  }
   btn.disabled = true;
   const old = btn.textContent;
   btn.textContent = '发送中…';
@@ -485,11 +494,18 @@ async function sendCode(email, btn, msgEl) {
     const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
     if (error) throw error;
     if (msgEl) { msgEl.className = 'msg ok'; msgEl.textContent = '验证码已发到 ' + email + '，5 分钟内有效。'; }
+    lastSent = { email: email, at: Date.now() };
     startCd(btn);
     return true;
   } catch (err) {
-    if (msgEl) { msgEl.className = 'msg bad'; msgEl.textContent = CN(err.message || err); }
-    btn.disabled = false; btn.textContent = old;
+    const raw = String((err && err.message) || err) + ' ' + String((err && err.code) || '');
+    const isLimit = (err && err.status === 429) || /over_email_send_rate_limit|rate limit|too many/i.test(raw);
+    if (msgEl) {
+      msgEl.className = 'msg bad';
+      msgEl.textContent = isLimit ? '这会儿的信发不出去：本店每小时只放 2 封，等额度回来再试。' : CN(err.message || err);
+    }
+    if (isLimit) startCd(btn, 30);
+    else { btn.disabled = false; btn.textContent = old; }
     return false;
   }
 }
@@ -607,9 +623,8 @@ $('f-reg1').onsubmit = async (e) => {
 
 $('reg-resend').onclick = async () => {
   const email = $('reg-mail').value.trim();
-  const b = $('reg-send');
-  b.disabled = false; b.textContent = '获取验证码';
-  const ok = await sendCode(email, b, $('m-reg2'));
+  if (!email) return;
+  const ok = await sendCode(email, $('reg-send'), $('m-reg2'));
   if (ok) toast('重新发了一封');
 };
 
