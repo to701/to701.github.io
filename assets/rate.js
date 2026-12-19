@@ -126,7 +126,7 @@
       if (st.mine > 0) {
         note = '你打了 <b>' + st.mine + ' 分</b>。一个应用只能打一次，改不了。';
       } else if (!session()) {
-        note = '要打分得先登录 <a href="/dev/">开发者中心</a>，一个账号只能打一次。';
+        note = '要打分得先<a href="/account.html?mode=signup">登录 / 注册</a>，一个账号只能打一次。';
       } else if (st.pick > 0) {
         note = '确认给 <b>' + st.pick + ' 分</b>？提交后改不了。';
       } else {
@@ -152,7 +152,7 @@
           var m = stars.getAttribute('data-mode');
           if (m === 'done') return;
           if (m === 'login') {
-            st.msg = '先登录 <a href="/dev/">开发者中心</a> 才能打分。';
+            st.msg = '先<a href="/account.html?mode=signup">登录 / 注册</a>才能打分。';
             draw();
             return;
           }
@@ -167,7 +167,7 @@
 
     function submit() {
       var s = session();
-      if (!s) { st.msg = '登录失效了，去 <a href="/dev/">开发者中心</a> 重新登录。'; draw(); return; }
+      if (!s) { st.msg = '登录失效了，去<a href="/account.html?mode=signup">登录 / 注册</a>。'; draw(); return; }
       if (st.busy || !st.pick) return;
       st.busy = true;
       var v = st.pick;
@@ -199,7 +199,7 @@
           st.mine = v; st.msg = '你已经给这个应用打过分了，一个应用只能打一次。'; draw(); return;
         }
         if (r.status === 401 || r.status === 403) {
-          st.msg = '登录状态过期了，去 <a href="/dev/">开发者中心</a> 重新登录。'; draw(); return;
+          st.msg = '登录状态过期了，去<a href="/account.html?mode=signup">登录 / 注册</a>。'; draw(); return;
         }
         st.msg = '没提交上去，稍后再试一次。'; draw();
       }).catch(function () {
