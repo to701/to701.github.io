@@ -194,13 +194,13 @@ footer{max-width:860px; margin:0 auto; padding:0 20px 60px; color:var(--dim); fo
         </label>
         <div class="otprow">
           <label class="f" style="flex:1; margin:0"><span>验证码</span>
-            <input type="text" id="otp-code" inputmode="numeric" maxlength="10" autocomplete="one-time-code" placeholder="邮件里的数字">
+            <input type="text" id="otp-code" inputmode="numeric" autocomplete="one-time-code">
           </label>
           <button class="btn out" type="button" id="otp-send">获取验证码</button>
         </div>
         <button class="btn wide" id="do-otp" type="submit" style="margin-top:16px">登录</button>
         <p class="msg" id="m-otp"></p>
-        <p class="tip">每个邮箱每小时最多 2 封，验证码 5 分钟内有效。</p>
+        <p class="tip" id="otp-tip"></p>
         <p class="tip"><span class="lnk" id="otp-back">回密码登录</span></p>
       </form>
     </div>
@@ -218,7 +218,7 @@ footer{max-width:860px; margin:0 auto; padding:0 20px 60px; color:var(--dim); fo
           </label>
           <button class="btn wide" id="reg-send" type="submit">发送验证码</button>
           <p class="msg" id="m-reg"></p>
-          <p class="tip">每个邮箱每小时最多 2 封，验证码 5 分钟内有效。</p>
+          <p class="tip" id="reg-tip"></p>
         </form>
       </div>
 
@@ -226,7 +226,7 @@ footer{max-width:860px; margin:0 auto; padding:0 20px 60px; color:var(--dim); fo
       <div id="reg2" hidden>
         <form class="auth" id="f-reg2">
           <label class="f"><span>② 验证码（发到 <b id="reg-to">—</b>）</span>
-            <input type="text" id="reg-code" inputmode="numeric" maxlength="10" autocomplete="one-time-code" placeholder="邮件里的数字">
+            <input type="text" id="reg-code" inputmode="numeric" autocomplete="one-time-code">
           </label>
           <button class="btn wide" id="reg-verify" type="submit">验证并继续</button>
           <p class="msg" id="m-reg2"></p>
@@ -357,6 +357,12 @@ function toast(t) {
   toast._t = setTimeout(() => el.classList.remove('on'), 2400);
 }
 
+/* ===== 全站唯一的数字源：接上 SMTP 后只改这三行 ===== */
+const OTP_LEN = 8;        // 验证码位数
+const OTP_TTL_MIN = 5;    // 有效期（分钟）
+const HOUR_CAP = 2;       // 每个邮箱每小时最多收几封
+const HOUR_MS = 3600000;
+
 const CN = (m) => {
   const s = String(m || '');
   if (/Invalid login credentials/i.test(s)) return '邮箱或密码不对。';
@@ -364,14 +370,14 @@ const CN = (m) => {
   if (/Password should be at least/i.test(s)) return '密码至少 6 位。';
   if (/invalid format/i.test(s)) return '邮箱格式不对。';
   if (/Email not confirmed/i.test(s)) return '邮箱还没确认，换一个邮箱或联系管理员。';
-  if (/over_email_send_rate_limit/i.test(s)) return '这一小时的发信额度用完了（每小时最多 2 封），过一会儿再试。';
+  if (/over_email_send_rate_limit/i.test(s)) return '这一小时的发信额度用完了（每小时最多 ' + HOUR_CAP + ' 封），过一会儿再试。';
   if (/rate limit|too many/i.test(s)) return '试得太快了，等一会儿再来。';
   if (/Failed to fetch|NetworkError|Load failed/i.test(s)) return '网络没通，检查一下连接。';
   if (/Bucket not found/i.test(s)) return '存储桶还没建好，稍后再试。';
   if (/row-level security|new row violates/i.test(s)) return '没有权限这么做。';
   if (/PGRST205|schema cache/i.test(s)) return '后台数据表还没建好，稍后再试。';
   if (/email_address_invalid/i.test(s)) return '这个邮箱收不到验证码，换一个能收信的。';
-  if (/over_email_send_rate_limit|email rate limit|too many requests/i.test(s)) return '发得太频了，同一个邮箱每小时最多 2 封，等一会儿再来。';
+  if (/over_email_send_rate_limit|email rate limit|too many requests/i.test(s)) return '发得太频了，一个邮箱每小时最多 ' + HOUR_CAP + ' 封，等一会儿再来。';
   if (/otp_expired|has expired|token.*expired/i.test(s)) return '验证码过期了，重新发一封。';
   if (/signup_disabled/i.test(s)) return '项目暂时关掉了新用户注册。';
   if (/invalid|token not found|otp/i.test(s)) return '验证码不对，或者已经过期了。';
@@ -480,7 +486,21 @@ function startCd(btn, sec) {
 }
 
 let lastSent = { email: '', at: 0 };
-const HOUR_CAP = 2, HOUR_MS = 3600000;
+
+/* 所有和验证码相关的数字，都从上面三个常量渲染，页面里不再写死 */
+function renderOtpText() {
+  const tip = '每个邮箱每小时最多 ' + HOUR_CAP + ' 封，验证码 ' + OTP_TTL_MIN + ' 分钟内有效。';
+  ['otp-tip', 'reg-tip'].forEach(function (id) {
+    const el = $(id); if (el) el.textContent = tip;
+  });
+  ['otp-code', 'reg-code'].forEach(function (id) {
+    const el = $(id); if (!el) return;
+    el.maxLength = OTP_LEN;
+    el.placeholder = '邮件里的 ' + OTP_LEN + ' 位数字';
+  });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', renderOtpText);
+else renderOtpText();
 
 function sentLog() {
   try { return JSON.parse(localStorage.getItem('touchi_sent') || '{}'); } catch (e) { return {}; }
@@ -504,13 +524,13 @@ function minsLeft(email) {
 async function sendCode(email, btn, msgEl) {
   const used = sentInHour(email);
   if (used.length >= HOUR_CAP) {
-    if (msgEl) { msgEl.className = 'msg'; msgEl.textContent = '这个邮箱这一小时已经拿到 2 封了（本站上限就是 2 封/小时），约 ' + minsLeft(email) + ' 分钟后恢复。'; }
+    if (msgEl) { msgEl.className = 'msg'; msgEl.textContent = '这个邮箱这一小时已经拿到 ' + HOUR_CAP + ' 封了（本站上限就是 ' + HOUR_CAP + ' 封/小时），约 ' + minsLeft(email) + ' 分钟后恢复。'; }
     startCd(btn, 60);
     return false;
   }
   const gap = 60 - Math.floor((Date.now() - lastSent.at) / 1000);
   if (lastSent.email === email && gap > 0) {
-    if (msgEl) { msgEl.className = 'msg'; msgEl.textContent = '刚发过一封，' + gap + ' 秒后再试。本店每小时只放 2 封，省着用。'; }
+    if (msgEl) { msgEl.className = 'msg'; msgEl.textContent = '刚发过一封，' + gap + ' 秒后再试。本店每小时只放 ' + HOUR_CAP + ' 封，省着用。'; }
     startCd(btn, gap);
     return false;
   }
@@ -520,7 +540,7 @@ async function sendCode(email, btn, msgEl) {
   try {
     const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
     if (error) throw error;
-    if (msgEl) { msgEl.className = 'msg ok'; msgEl.textContent = '验证码已发到 ' + email + '，5 分钟内有效。这一小时还剩 ' + (HOUR_CAP - sentInHour(email).length - 1) + ' 封额度。'; }
+    if (msgEl) { msgEl.className = 'msg ok'; msgEl.textContent = '验证码已发到 ' + email + '，' + OTP_TTL_MIN + ' 分钟内有效。这一小时还剩 ' + (HOUR_CAP - sentInHour(email).length - 1) + ' 封额度。'; }
     lastSent = { email: email, at: Date.now() };
     markSent(email);
     startCd(btn);
@@ -530,7 +550,7 @@ async function sendCode(email, btn, msgEl) {
     const isLimit = (err && err.status === 429) || /over_email_send_rate_limit|rate limit|too many/i.test(raw);
     if (msgEl) {
       msgEl.className = 'msg bad';
-      msgEl.textContent = isLimit ? '这会儿的信发不出去：本店每小时只放 2 封，等额度回来再试。' : CN(err.message || err);
+      msgEl.textContent = isLimit ? '这会儿的信发不出去：本店每小时只放 ' + HOUR_CAP + ' 封，等额度回来再试。' : CN(err.message || err);
     }
     if (isLimit) startCd(btn, 30);
     else { btn.disabled = false; btn.textContent = old; }
@@ -614,7 +634,7 @@ $('f-otp').onsubmit = async (e) => {
   const msg = $('m-otp');
   msg.className = 'msg'; msg.textContent = '';
   if (!/^\S+@\S+\.\S+$/.test(email)) { msg.className = 'msg bad'; msg.textContent = '先填邮箱。'; return; }
-  if (token.length < 6 || token.length > 10) { msg.className = 'msg bad'; msg.textContent = '验证码是邮件里那串数字。'; return; }
+  if (token.length !== OTP_LEN) { msg.className = 'msg bad'; msg.textContent = '验证码是邮件里那 ' + OTP_LEN + ' 位数字。'; return; }
 
   S.busy = true;
   const btn = $('do-otp');
@@ -669,7 +689,7 @@ $('f-reg2').onsubmit = async (e) => {
   const token = $('reg-code').value.replace(/\D/g, '');
   const msg = $('m-reg2');
   msg.className = 'msg'; msg.textContent = '';
-  if (token.length < 6 || token.length > 10) { msg.className = 'msg bad'; msg.textContent = '验证码是邮件里那串数字。'; return; }
+  if (token.length !== OTP_LEN) { msg.className = 'msg bad'; msg.textContent = '验证码是邮件里那 ' + OTP_LEN + ' 位数字。'; return; }
 
   S.busy = true;
   const btn = $('reg-verify');
