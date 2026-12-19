@@ -617,6 +617,7 @@ const CN = (m) => {
   if (/PGRST202|Could not find the function|does not exist|syntax error|invalid input syntax/i.test(s)) return '后台这项功能还没准备好，稍后再试。';
   if (/JWT|token is expired|invalid claim/i.test(s)) return '登录状态过期了，重新登录一次。';
   console.warn('[api]', s);
+  if (/[\u4e00-\u9fa5]/.test(s) && !/[A-Za-z]{3,}/.test(s)) return s;
   return '出了点问题，再试一次。';
 };
 
