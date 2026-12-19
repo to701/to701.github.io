@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://fastly.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://zksvgqqohqmqnooivtaw.supabase.co; font-src 'self' data:; connect-src 'self' https://zksvgqqohqmqnooivtaw.supabase.co wss://zksvgqqohqmqnooivtaw.supabase.co https://api.github.com https://fastly.jsdelivr.net; base-uri 'none'; form-action 'self'; object-src 'none'; frame-src 'none'"><meta name="referrer" content="no-referrer"><meta http-equiv="X-Content-Type-Options" content="nosniff"><script>/*shell*/(function(){try{if(window.top!==window.self){window.top.location=window.self.location}}catch(e){try{document.documentElement.innerHTML=""}catch(x){}}})();</script>
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://fastly.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://zksvgqqohqmqnooivtaw.supabase.co; font-src 'self' data:; connect-src 'self' https://zksvgqqohqmqnooivtaw.supabase.co wss://zksvgqqohqmqnooivtaw.supabase.co https://api.github.com https://fastly.jsdelivr.net; script-src-attr 'none'; base-uri 'none'; form-action 'self'; object-src 'none'; frame-src 'none'"><meta name="referrer" content="no-referrer"><meta http-equiv="X-Content-Type-Options" content="nosniff"><script>/*shell*/(function(){if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){}try{document.documentElement.innerHTML=""}catch(x){}}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Touchi 开发者中心：登录后把 APK 拖进来提交，管理员在这里直接审核。">
@@ -614,7 +614,10 @@ const CN = (m) => {
   if (/signup_disabled/i.test(s)) return '项目暂时关掉了新用户注册。';
   if (/invalid|token not found|otp/i.test(s)) return '验证码不对，或者已经过期了。';
   if (/Payload too large|exceeded the maximum/i.test(s)) return '文件太大，超过上限了。';
-  return s || '出了点问题，再试一次。';
+  if (/PGRST202|Could not find the function|does not exist|syntax error|invalid input syntax/i.test(s)) return '后台这项功能还没准备好，稍后再试。';
+  if (/JWT|token is expired|invalid claim/i.test(s)) return '登录状态过期了，重新登录一次。';
+  console.warn('[api]', s);
+  return '出了点问题，再试一次。';
 };
 
 const bytes = (n) => {
@@ -798,6 +801,19 @@ async function afterLogin(session, tip) {
   if (tip) toast(tip);
 }
 
+/* 请求闸门：本机每分钟最多 5 次 + 固定节拍，抬高批量枚举成本 */
+const GATE_KEY = 'touchi:gate.v1';
+const wait = (ms) => new Promise(function (r) { setTimeout(r, ms); });
+async function gate(label, ms) {
+  var now = Date.now(), all = {};
+  try { all = JSON.parse(localStorage.getItem(GATE_KEY) || '{}') || {}; } catch (e) {}
+  var arr = (all[label] || []).filter(function (t) { return now - t < 60000; });
+  if (arr.length >= 5) throw new Error('试得太密了，等一分钟再试。');
+  arr.push(now); all[label] = arr;
+  try { localStorage.setItem(GATE_KEY, JSON.stringify(all)); } catch (e) {}
+  await wait(ms || 1200);
+}
+
 /* 账号名 → 邮箱：先查本机缓存，再问服务端 */
 async function resolveEmail(idOrMail) {
   const v = (idOrMail || '').trim();
@@ -805,6 +821,7 @@ async function resolveEmail(idOrMail) {
   if (v.includes('@')) return v;
   const cached = localStorage.getItem('touchi:u:' + v.toLowerCase());
   if (cached) return cached;
+  await gate('login', 1200);
   const { data, error } = await sb.rpc(['email_for', '_lo', 'gin'].join(''), { uname: v });
   if (error) throw new Error('这台设备还没记过这个账号名，先用邮箱登录一次，之后就记得了。');
   if (!data) throw new Error('没有这个账号名，检查一下，或者用邮箱登录。');
@@ -962,6 +979,7 @@ $('f-reg3').onsubmit = async (e) => {
   btn.disabled = true; btn.textContent = '保存中…';
   try {
     // 账号名是否已经有人用（后端函数没装就跳过，不挡流程）
+    await gate('handle', 800);
     const chk = await sb.rpc(['handle', '_avail', 'able'].join(''), { handle: name });
     if (!chk.error && chk.data === false) throw new Error('HANDLE_TAKEN');
 
