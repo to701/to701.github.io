@@ -370,7 +370,12 @@ button{font:inherit}
     var el = document.createElement('article');
     el.className = 'row dyn';
     el.setAttribute('data-cat', 'apk');
-    el.setAttribute('data-dl', a.apk_url || '');
+    var dl = a.apk_url || '';
+    if (dl && dl.indexOf('download=') < 0) {
+      var nm = ((a.name || '应用') + (a.version ? '-v' + a.version : '') + '.apk').replace(/[\\/:*?"<>|]/g, '_');
+      dl += (dl.indexOf('?') >= 0 ? '&' : '?') + 'download=' + encodeURIComponent(nm);
+    }
+    el.setAttribute('data-dl', dl);
     var ico = a.icon_url
       ? '<img src="' + esc(a.icon_url) + '" alt="" width="108" height="108" loading="lazy" decoding="async">'
       : '<span class="ph">' + esc((a.name || '?').trim().slice(0, 1)) + '</span>';
@@ -383,7 +388,7 @@ button{font:inherit}
       + '<p class="meta"><span class="fmt">APK</span>' + meta.map(esc).join(' · ') + '</p>'
       + (a.description ? '<p class="desc">' + esc(a.description) + '</p>' : '')
       + '</div>'
-      + '<div class="act"><a class="get" href="' + esc(a.apk_url || '#') + '" rel="noopener">获取</a></div>';
+      + '<div class="act"><a class="get" href="' + esc(dl || '#') + '" rel="noopener">获取</a></div>';
     return el;
   }
 
