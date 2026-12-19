@@ -49,6 +49,7 @@ a{color:inherit;text-decoration:none}
 .loading,.err{padding:80px 18px;text-align:center;color:var(--dim);font-size:13.5px}
 .err a{display:inline-block;margin-top:14px;color:var(--text);font-weight:600}
 </style>
+<script src="assets/rate.js"></script>
 </head>
 <body>
 
@@ -132,6 +133,7 @@ a{color:inherit;text-decoration:none}
           ? '<div class="sec"><h2>简介</h2><div class="body">' + esc(a.description) + '</div></div>'
           : '')
       + (rows ? '<div class="sec"><h2>信息</h2><dl class="spec">' + rows + '</dl></div>' : '')
+      + '<div class="sec"><h2>评分</h2><div id="rate"></div></div>'
       + '<div class="sec"><h2>安全提示</h2><div class="body" style="font-size:12.5px;color:#5f5f6a">安装前请确认来源可信。涉及系统级清理的工具，建议先备份数据。</div></div>'
       + '</div>';
 
@@ -152,6 +154,9 @@ a{color:inherit;text-decoration:none}
       hint.textContent = '安装包还在整理，稍后再来';
     }
     dock.style.display = '';
+
+    var rb = document.getElementById('rate');
+    if (rb && window.TouchiRate) window.TouchiRate.mount(rb, a.id);
   }
 })();
 </script>

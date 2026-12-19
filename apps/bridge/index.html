@@ -88,6 +88,7 @@ li:last-child{margin-bottom:0}
 .mir{margin:10px 0 0;font-size:11.5px;color:#8a8a94;line-height:1.7;text-align:center}
 .mir a{color:#5a5a66;text-decoration:underline;text-underline-offset:2px}
 </style>
+<script src="../../assets/rate.js"></script>
 </head>
 <body>
 
@@ -112,6 +113,11 @@ li:last-child{margin-bottom:0}
   <p class="mir">国内加速下载 · 若打不开，可走 <a href="https://hk.gh-proxy.com/https://github.com/to701/rescue-site/releases/latest/download/RescueBridge-v1.2.apk">备用线路</a> 或 <a href="https://github.com/to701/rescue-site/releases/latest/download/RescueBridge-v1.2.apk">直连 GitHub</a></p>
   <p class="hint">两台手机都要装。用 OTG 线连起来后，一台当主机、一台当被救的那台。</p>
 
+  <div class="panel" id="rate-panel">
+    <h2>评分</h2>
+    <div id="rate"></div>
+  </div>
+
   <div class="panel">
     <h2>这是什么</h2>
     <p>电脑不在身边、身边只有两台手机的时候，标准 adb 就用不上了。这个 App 在自己身上实现了一遍 adb over USB 的协议：主机那台负责发指令，被救那台正常开 USB 调试、点一次「允许」，链路就通了。</p><p>不依赖电脑，不依赖 root，也不需要装任何额外驱动。</p>
@@ -132,5 +138,6 @@ li:last-child{margin-bottom:0}
   <p class="foot">Touchi store · ©2026 · 内容与安装包归作者所有 · 只用于你本人拥有或已获授权的设备</p>
 </div>
 
+<script>window.TouchiRate&&TouchiRate.mount(document.getElementById("rate"),"bridge");</script>
 </body>
 </html>

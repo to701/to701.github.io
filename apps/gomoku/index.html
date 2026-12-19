@@ -88,6 +88,7 @@ li:last-child{margin-bottom:0}
 .mir{margin:10px 0 0;font-size:11.5px;color:#8a8a94;line-height:1.7;text-align:center}
 .mir a{color:#5a5a66;text-decoration:underline;text-underline-offset:2px}
 </style>
+<script src="../../assets/rate.js"></script>
 </head>
 <body>
 
@@ -112,6 +113,11 @@ li:last-child{margin-bottom:0}
   <p class="mir">国内加速下载 · 若打不开，可走 <a href="https://hk.gh-proxy.com/https://github.com/to701/rescue-site/releases/latest/download/Gomoku-v1.1.apk">备用线路</a> 或 <a href="https://github.com/to701/rescue-site/releases/latest/download/Gomoku-v1.1.apk">直连 GitHub</a></p>
   <p class="hint">联机需要一个 wss 服务端地址，第一次打开时在大厅里填。</p>
 
+  <div class="panel" id="rate-panel">
+    <h2>评分</h2>
+    <div id="rate"></div>
+  </div>
+
   <div class="panel">
     <h2>这是什么</h2>
     <p>只留联网对战这一种玩法：一方创建房间拿到 5 位房号，另一方填同一个号进来，创建者执黑先手。规则判定全在服务端，回合错了、格子占了、局已经结束，都会被拒。</p><p>中途掉线不用慌，用同一个房号重新进来就回到原来的座位，棋盘还是走之前那盘。</p>
@@ -132,5 +138,6 @@ li:last-child{margin-bottom:0}
   <p class="foot">Touchi store · ©2026 · 内容与安装包归作者所有 · 只用于你本人拥有或已获授权的设备</p>
 </div>
 
+<script>window.TouchiRate&&TouchiRate.mount(document.getElementById("rate"),"gomoku");</script>
 </body>
 </html>

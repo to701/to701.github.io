@@ -88,6 +88,7 @@ li:last-child{margin-bottom:0}
 .mir{margin:10px 0 0;font-size:11.5px;color:#8a8a94;line-height:1.7;text-align:center}
 .mir a{color:#5a5a66;text-decoration:underline;text-underline-offset:2px}
 </style>
+<script src="../../assets/rate.js"></script>
 </head>
 <body>
 
@@ -112,6 +113,11 @@ li:last-child{margin-bottom:0}
   <p class="mir">国内加速下载 · 若打不开，可走 <a href="https://hk.gh-proxy.com/https://github.com/to701/rescue-site/releases/latest/download/AutoSpark-v3.2.apk">备用线路</a> 或 <a href="https://github.com/to701/rescue-site/releases/latest/download/AutoSpark-v3.2.apk">直连 GitHub</a></p>
   <p class="hint">装完要去系统设置里给它打开无障碍权限，否则点不动屏幕。</p>
 
+  <div class="panel" id="rate-panel">
+    <h2>评分</h2>
+    <div id="rate"></div>
+  </div>
+
   <div class="panel">
     <h2>这是什么</h2>
     <p>一个靠无障碍服务干活的自动化小工具：你自己指定点哪里、隔多久点一次，它照着节奏替你点，专门用来应付每天都要重复点的那几下。</p><p>屏幕一关它就停，不会在后台偷偷动你的界面。</p>
@@ -132,5 +138,6 @@ li:last-child{margin-bottom:0}
   <p class="foot">Touchi store · ©2026 · 内容与安装包归作者所有 · 只用于你本人拥有或已获授权的设备</p>
 </div>
 
+<script>window.TouchiRate&&TouchiRate.mount(document.getElementById("rate"),"autospark");</script>
 </body>
 </html>

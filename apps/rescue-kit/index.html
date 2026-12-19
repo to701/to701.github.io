@@ -88,6 +88,7 @@ li:last-child{margin-bottom:0}
 .mir{margin:10px 0 0;font-size:11.5px;color:#8a8a94;line-height:1.7;text-align:center}
 .mir a{color:#5a5a66;text-decoration:underline;text-underline-offset:2px}
 </style>
+<script src="../../assets/rate.js"></script>
 </head>
 <body>
 
@@ -112,6 +113,11 @@ li:last-child{margin-bottom:0}
   <p class="mir">国内加速下载 · 若打不开，可走 <a href="https://hk.gh-proxy.com/https://github.com/to701/rescue-site/releases/latest/download/RescueKit-v7.1.0.apk">备用线路</a> 或 <a href="https://github.com/to701/rescue-site/releases/latest/download/RescueKit-v7.1.0.apk">直连 GitHub</a></p>
   <p class="hint">下载后点开安装包即可，系统会提示「未知来源」，允许一次就行。</p>
 
+  <div class="panel" id="rate-panel">
+    <h2>评分</h2>
+    <div id="rate"></div>
+  </div>
+
   <div class="panel">
     <h2>这是什么</h2>
     <p>手机被远程控制、被装了后门的时候，最要紧的不是清数据，是先断掉对方那条链路。这个 App 就是干这件事的：插上 USB 调试，它按固定顺序把能被远程利用的入口一项项关掉，中途不需要联网。</p><p>体检和处置都在本机完成，没有账号、没有遥测，也不往任何地方上传设备信息。</p>
@@ -132,5 +138,6 @@ li:last-child{margin-bottom:0}
   <p class="foot">Touchi store · ©2026 · 内容与安装包归作者所有 · 只用于你本人拥有或已获授权的设备</p>
 </div>
 
+<script>window.TouchiRate&&TouchiRate.mount(document.getElementById("rate"),"rescue-kit");</script>
 </body>
 </html>

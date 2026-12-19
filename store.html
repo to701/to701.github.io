@@ -105,6 +105,7 @@ button{font:inherit}
 .info{flex:1;min-width:0}
 .info h2{margin:0 0 3px;font-size:15px;font-weight:600;letter-spacing:.005em}
 .meta{margin:0;font-size:11.5px;color:var(--dim);letter-spacing:.01em}
+.meta .score{margin-left:7px;color:var(--text);font-weight:600;letter-spacing:0}
 .fmt{
   display:inline-block;font-size:10.5px;font-weight:600;color:var(--text);
   border:1px solid var(--line);border-radius:2px;padding:1px 4px;margin-right:5px;
@@ -471,7 +472,41 @@ button{font:inherit}
     });
     box.insertBefore(frag, box.firstElementChild);
     apply();
+    paintRatings();
   }
+
+  /* 评分：一次拉全部汇总，挂到每行 meta 后面 */
+  var RATE = {};
+  function rateKey(r) {
+    var h = r.getAttribute('data-href') || '';
+    var m = h.match(/app\.html\?id=([^&]+)/);
+    if (m) return decodeURIComponent(m[1]);
+    m = h.match(/apps\/([^\/]+)\//);
+    if (m) return m[1];
+    return '';
+  }
+  function paintRatings() {
+    Array.prototype.forEach.call(rows(), function (r) {
+      var k = rateKey(r), meta = r.querySelector('.meta');
+      if (!k || !meta) return;
+      var old = meta.querySelector('.score');
+      if (old) old.parentNode.removeChild(old);
+      var d = RATE[k];
+      if (!d || !Number(d.votes)) return;
+      var sp = document.createElement('span');
+      sp.className = 'score';
+      sp.textContent = '★ ' + Number(d.avg_score).toFixed(1);
+      meta.appendChild(sp);
+    });
+  }
+  fetch(SUPA + '/rest/v1/app_rating_summary?select=app_key,avg_score,votes', {
+    cache: 'no-store', headers: { apikey: SKEY, Authorization: 'Bearer ' + SKEY }
+  }).then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (list) {
+      if (!list) return;
+      list.forEach(function (x) { RATE[x.app_key] = x; });
+      paintRatings();
+    }).catch(function () {});
 
   pull().then(function (list) {
     if (!list || !list.length) throw new Error('empty');

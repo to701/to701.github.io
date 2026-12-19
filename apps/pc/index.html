@@ -88,6 +88,7 @@ li:last-child{margin-bottom:0}
 .mir{margin:10px 0 0;font-size:11.5px;color:#8a8a94;line-height:1.7;text-align:center}
 .mir a{color:#5a5a66;text-decoration:underline;text-underline-offset:2px}
 </style>
+<script src="../../assets/rate.js"></script>
 </head>
 <body>
 
@@ -112,6 +113,11 @@ li:last-child{margin-bottom:0}
   <p class="mir">国内加速下载 · 若打不开，可走 <a href="https://hk.gh-proxy.com/https://github.com/to701/rescue-site/releases/latest/download/RescueKit-PC.zip">备用线路</a> 或 <a href="https://github.com/to701/rescue-site/releases/latest/download/RescueKit-PC.zip">直连 GitHub</a></p>
   <p class="hint">下载下来是 zip，解压后双击里面的 救机工具箱.exe；整个文件夹一起用，别只把 exe 拖出来。</p>
 
+  <div class="panel" id="rate-panel">
+    <h2>评分</h2>
+    <div id="rate"></div>
+  </div>
+
   <div class="panel">
     <h2>这是什么</h2>
     <p>同一套救机逻辑的电脑版。手机屏幕点不动、连不上，就把数据线插到电脑上，这边接过去。内置 adb 和精简运行环境，不需要机器上装过 Java。</p><p>界面是一屏往下滑的四段，插上线之后按从上往下的顺序看就行。</p>
@@ -132,5 +138,6 @@ li:last-child{margin-bottom:0}
   <p class="foot">Touchi store · ©2026 · 内容与安装包归作者所有 · 只用于你本人拥有或已获授权的设备</p>
 </div>
 
+<script>window.TouchiRate&&TouchiRate.mount(document.getElementById("rate"),"pc");</script>
 </body>
 </html>

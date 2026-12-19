@@ -88,6 +88,7 @@ li:last-child{margin-bottom:0}
 .mir{margin:10px 0 0;font-size:11.5px;color:#8a8a94;line-height:1.7;text-align:center}
 .mir a{color:#5a5a66;text-decoration:underline;text-underline-offset:2px}
 </style>
+<script src="../../assets/rate.js"></script>
 </head>
 <body>
 
@@ -112,6 +113,11 @@ li:last-child{margin-bottom:0}
   <p class="mir">国内加速下载 · 若打不开，可走 <a href="https://hk.gh-proxy.com/https://github.com/to701/rescue-site/releases/latest/download/Recovery-cleaner.zip">备用线路</a> 或 <a href="https://github.com/to701/rescue-site/releases/latest/download/Recovery-cleaner.zip">直连 GitHub</a></p>
   <p class="hint">这是给 TWRP 用的脚本包，不是 App，装不进系统。</p>
 
+  <div class="panel" id="rate-panel">
+    <h2>评分</h2>
+    <div id="rate"></div>
+  </div>
+
   <div class="panel">
     <h2>这是什么</h2>
     <p>前面几件工具都是在系统里动手，一旦系统层面被锁死——无障碍被劫持、设备管理员删不掉、卸载器报错——就得绕到 Recovery 里干活。</p><p>这个包里是一段 shell 脚本和一份目标目录清单，进 TWRP 后挂载 /data 执行，直接对文件系统删目录，绕开 PackageManager 那一层。</p>
@@ -132,5 +138,6 @@ li:last-child{margin-bottom:0}
   <p class="foot">Touchi store · ©2026 · 内容与安装包归作者所有 · 只用于你本人拥有或已获授权的设备</p>
 </div>
 
+<script>window.TouchiRate&&TouchiRate.mount(document.getElementById("rate"),"recovery");</script>
 </body>
 </html>
