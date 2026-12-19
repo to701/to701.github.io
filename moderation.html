@@ -157,10 +157,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
         var id = card.getAttribute('data-cid');
         if (!id) return;
         b.disabled = true;
-        api('/rest/v1/app_comments?id=eq.' + id, {
-          method: 'PATCH', token: s.access_token,
-          headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-          body: JSON.stringify({ status: 'hidden' })
+        api('/rest/v1/rpc/hide_comment', {
+          method: 'POST', token: s.access_token,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cid: Number(id) })
         }).then(function (r) {
           if (r.ok) { card.style.opacity = '.4'; b.textContent = '已屏蔽'; }
           else { b.disabled = false; b.textContent = '没成功，重试'; }

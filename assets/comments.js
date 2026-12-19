@@ -246,14 +246,16 @@
       box.className = 'cm-menu';
       box.innerHTML = '<button type="button" data-m="block">屏蔽这条</button>'
         + '<button type="button" data-m="report">举报</button>'
-        + ((mine || st.admin) ? '<button type="button" class="warn" data-m="del">' + (mine ? '删除' : '删帖') + '</button>' : '');
+        + ((mine || st.admin) ? '<button type="button" class="warn" data-m="del">' + (mine ? '删除' : '删帖') + '</button>' : '')
+        + (st.admin ? '<button type="button" class="warn" data-m="hard">彻底删除</button>' : '');
       it.querySelector('.cm-main').appendChild(box);
       Array.prototype.forEach.call(box.querySelectorAll('button'), function (b) {
         b.addEventListener('click', function () {
           var m = b.getAttribute('data-m');
           if (m === 'block') { block(id); draw(); }
           if (m === 'report') report(id);
-          if (m === 'del') del(id);
+          if (m === 'del') del(id, false);
+          if (m === 'hard') del(id, true);
         });
       });
     }
@@ -272,16 +274,21 @@
       }).catch(function () { alertBox('网络不通。'); });
     }
 
-    function del(id) {
+    function del(id, hard) {
       var s = session();
       if (!s) return;
-      api('/rest/v1/app_comments?id=eq.' + id, {
-        method: 'PATCH', token: s.access_token,
-        headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-        body: JSON.stringify({ status: 'hidden' })
+      api('/rest/v1/rpc/' + (hard ? 'delete_comment' : 'hide_comment'), {
+        method: 'POST', token: s.access_token,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cid: id })
       }).then(function (r) {
-        if (r.ok) { st.list = st.list.filter(function (x) { return x.id !== id && x.parent_id !== id; }); draw(); }
-        else alertBox('删不掉，检查一下管理员权限。');
+        if (!r.ok) { alertBox('没成功，稍后再试。'); return; }
+        return r.json().then(function (okv) {
+          if (okv === true) {
+            st.list = st.list.filter(function (x) { return x.id !== id && x.parent_id !== id; });
+            draw();
+          } else alertBox('没有权限，或者这条已经处理过了。');
+        });
       }).catch(function () { alertBox('网络不通。'); });
     }
 
