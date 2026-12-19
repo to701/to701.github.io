@@ -104,11 +104,11 @@ li:last-child{margin-bottom:0}
     <div class="hd">
       <h1>Recovery 清除包</h1>
       <p class="sub">系统层面被锁死时的最后一段路。前提是解了 BL、刷了 TWRP。</p>
-      <p class="meta"><span class="fmt">ZIP</span>TWRP Recovery · 2.8 KB · 2026-12-10</p>
+      <p class="meta"><span class="fmt">ZIP</span>TWRP Recovery · 5.6 KB · 2026-12-19</p>
     </div>
   </div>
 
-  <a class="cta" href="https://gh-proxy.com/https://github.com/to701/rescue-site/releases/latest/download/Recovery-cleaner.zip">下载 <small>2.8 KB</small></a>
+  <a class="cta" href="https://gh-proxy.com/https://github.com/to701/rescue-site/releases/latest/download/Recovery-cleaner.zip">下载 <small>5.6 KB</small></a>
   <p class="mir">国内加速下载 · 若打不开，可走 <a href="https://hk.gh-proxy.com/https://github.com/to701/rescue-site/releases/latest/download/Recovery-cleaner.zip">备用线路</a> 或 <a href="https://github.com/to701/rescue-site/releases/latest/download/Recovery-cleaner.zip">直连 GitHub</a></p>
   <p class="hint">这是给 TWRP 用的脚本包，不是 App，装不进系统。</p>
 
@@ -119,7 +119,7 @@ li:last-child{margin-bottom:0}
 
   <div class="panel">
     <h2>能做什么</h2>
-    <ul><li>直接对文件系统动手，不经过系统里的包管理器，锁死状态下也能删掉目录。</li><li>脚本和目标清单都是纯文本，执行前可以先打开看清楚它要删什么。</li><li>体积极小，2.8 KB，塞哪都行。</li></ul>
+    <ul><li><strong>v2 新增三件事</strong>：拆设备所有者（删 /data/system/device_policy.xml、device_policies.xml）、删掉 id≥10 的工作资料用户、清 package-restrictions.xml 把被 setApplicationHidden 藏起来的应用放回桌面；每一步都先备份再动手。</li><li>v2 带交互菜单 rescue-menu.sh：<code>d</code> 拆 DO、<code>u</code> 恢复隐藏、<code>w</code> 删用户，插上就能选。</li><li>直接对文件系统动手，不经过系统里的包管理器，锁死状态下也能删掉目录。</li><li>脚本和目标清单都是纯文本，执行前可以先打开看清楚它要删什么。</li><li>体积小，5.6 KB，塞哪都行。</li></ul>
   </div>
 
   <div class="panel">
