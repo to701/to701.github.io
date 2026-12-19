@@ -343,6 +343,7 @@ const S = {
   tab: 'up',
   file: null,
   busy: false,
+  registering: false,   // 注册流程中：验证码通过后先别切到应用视图，等设完账号名密码
   mine: [], queue: [], live: []
 };
 
@@ -360,7 +361,7 @@ function toast(t) {
 /* ===== 全站唯一的数字源：接上 SMTP 后只改这三行 ===== */
 const OTP_LEN = 6;        // 验证码位数（跟后台 mailer_otp_length 一致）
 const OTP_TTL_MIN = 5;    // 有效期（分钟）
-const HOUR_CAP = 12;      // 每个邮箱每小时最多收几封
+const HOUR_CAP = 60;      // 每个邮箱每小时最多收几封（后台 rate_limit_email_sent = 60）
 const SEND_GAP = 120;     // 两次发送之间至少隔几秒
 const HOUR_MS = 3600000;
 
@@ -430,7 +431,7 @@ async function loadProfile() {
 
 /* ---------- 渲染 ---------- */
 function render() {
-  const on = !!S.session;
+  const on = !!S.session && !S.registering;
   $('v-auth').hidden = on;
   $('v-app').hidden = !on;
   $('who').textContent = on ? (S.profile?.email || S.session.user.email || '') : '';
@@ -583,9 +584,9 @@ async function resolveEmail(idOrMail) {
 
 /* ---- 视图切换 ---- */
 $('go-otp').onclick = () => showAuth('otp');
-$('go-reg').onclick = () => showAuth('reg', 1);
-$('otp-back').onclick = () => showAuth('login');
-$('reg-back').onclick = () => showAuth('login');
+$('go-reg').onclick = () => { S.registering = true; showAuth('reg', 1); };
+$('otp-back').onclick = () => { S.registering = false; showAuth('login'); render(); };
+$('reg-back').onclick = () => { S.registering = false; showAuth('login'); render(); };
 
 /* ---- A. 密码登录 ---- */
 $('f-login').onsubmit = async (e) => {
@@ -742,6 +743,7 @@ $('f-reg3').onsubmit = async (e) => {
     const email = sess.session.user.email || '';
     if (email) localStorage.setItem('touchi:u:' + name.toLowerCase(), email);
 
+    S.registering = false;
     await afterLogin(sess.session, '注册好了，以后用账号名或邮箱登录都行');
   } catch (err) {
     msg.className = 'msg bad';
@@ -754,8 +756,9 @@ $('f-reg3').onsubmit = async (e) => {
 
 $('out').onclick = async () => {
   await sb.auth.signOut();
-  S.session = null; S.profile = null; S.file = null;
+  S.session = null; S.profile = null; S.file = null; S.registering = false;
   $('meta').hidden = true; $('drop').hidden = false;
+  showAuth('login');
   render();
   toast('已退出');
 };
