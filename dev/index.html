@@ -576,7 +576,7 @@ async function resolveEmail(idOrMail) {
   const cached = localStorage.getItem('touchi:u:' + v.toLowerCase());
   if (cached) return cached;
   const { data, error } = await sb.rpc('email_for_login', { uname: v });
-  if (error) throw new Error('账号名登录还没开通，先用邮箱登录。');
+  if (error) throw new Error('这台设备还没记过这个账号名，先用邮箱登录一次，之后就记得了。');
   if (!data) throw new Error('没有这个账号名，检查一下，或者用邮箱登录。');
   localStorage.setItem('touchi:u:' + v.toLowerCase(), data);
   return data;
@@ -731,6 +731,10 @@ $('f-reg3').onsubmit = async (e) => {
   const btn = $('reg-done');
   btn.disabled = true; btn.textContent = '保存中…';
   try {
+    // 账号名是否已经有人用（后端函数没装就跳过，不挡流程）
+    const chk = await sb.rpc('handle_available', { handle: name });
+    if (!chk.error && chk.data === false) throw new Error('HANDLE_TAKEN');
+
     const { data: sess } = await sb.auth.getSession();
     if (!sess.session) throw new Error('登录状态丢了，重新走一遍注册。');
 
@@ -747,7 +751,9 @@ $('f-reg3').onsubmit = async (e) => {
     await afterLogin(sess.session, '注册好了，以后用账号名或邮箱登录都行');
   } catch (err) {
     msg.className = 'msg bad';
-    msg.textContent = CN(err.message || err);
+    msg.textContent = (err && err.message === 'HANDLE_TAKEN')
+      ? '这个账号名有人用了，换一个。'
+      : CN(err.message || err);
   } finally {
     S.busy = false;
     btn.disabled = false; btn.textContent = '完成注册，进入开发者中心';
