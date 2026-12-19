@@ -104,11 +104,11 @@ li:last-child{margin-bottom:0}
     <div class="hd">
       <h1>Recovery 清除包</h1>
       <p class="sub">系统层面被锁死时的最后一段路。前提是解了 BL、刷了 TWRP。</p>
-      <p class="meta"><span class="fmt">ZIP</span>TWRP Recovery · 5.6 KB · 2026-12-19</p>
+      <p class="meta"><span class="fmt">ZIP</span>TWRP Recovery · v3 · 6.6 KB · 2026-12-19</p>
     </div>
   </div>
 
-  <a class="cta" href="https://gh-proxy.com/https://github.com/to701/rescue-site/releases/latest/download/Recovery-cleaner.zip">下载 <small>5.6 KB</small></a>
+  <a class="cta" href="https://gh-proxy.com/https://github.com/to701/rescue-site/releases/latest/download/Recovery-cleaner.zip">下载 <small>6.6 KB</small></a>
   <p class="mir">国内加速下载 · 若打不开，可走 <a href="https://hk.gh-proxy.com/https://github.com/to701/rescue-site/releases/latest/download/Recovery-cleaner.zip">备用线路</a> 或 <a href="https://github.com/to701/rescue-site/releases/latest/download/Recovery-cleaner.zip">直连 GitHub</a></p>
   <p class="hint">这是给 TWRP 用的脚本包，不是 App，装不进系统。</p>
 
@@ -119,12 +119,12 @@ li:last-child{margin-bottom:0}
 
   <div class="panel">
     <h2>能做什么</h2>
-    <ul><li><strong>v2 新增三件事</strong>：拆设备所有者（删 /data/system/device_policy.xml、device_policies.xml）、删掉 id≥10 的工作资料用户、清 package-restrictions.xml 把被 setApplicationHidden 藏起来的应用放回桌面；每一步都先备份再动手。</li><li>v2 带交互菜单 rescue-menu.sh：<code>d</code> 拆 DO、<code>u</code> 恢复隐藏、<code>w</code> 删用户，插上就能选。</li><li>直接对文件系统动手，不经过系统里的包管理器，锁死状态下也能删掉目录。</li><li>脚本和目标清单都是纯文本，执行前可以先打开看清楚它要删什么。</li><li>体积小，5.6 KB，塞哪都行。</li></ul>
+    <ul><li><strong>v3 新增</strong>：关键词加 chinafic / jinsehua，命中「守护助手孩子端」整包；<code>strip_pkg_block</code> 用 awk 把 <code>&lt;pkg name="…"&gt;</code> 整块删掉，不再只改标志位；备份清单扩到 runtime-permissions.xml、appops.xml、settings_global.xml、settings_secure.xml、device_owner.xml、users/0/package-restrictions.xml。</li><li><strong>v3 第 5 步 · 清掉它给自己钉的授权</strong>：清 runtime-permissions 与 appops 里该包的条目、删掉 always_on_vpn 行、删 enabled_accessibility_services 与 enabled_notification_listeners 行、清 /data/misc/connectivity 里含该包名的 VPN 配置，最后连 dropbox 一起清。</li><li><strong>v2 有的三件事仍在</strong>：拆设备所有者（删 /data/system/device_policy.xml、device_policies.xml）、删掉 id≥10 的工作资料用户、清 package-restrictions.xml 把被 setApplicationHidden 藏起来的应用放回桌面；每一步都先备份再动手。</li><li>带交互菜单 rescue-menu.sh：<code>d</code> 拆 DO、<code>u</code> 恢复隐藏、<code>w</code> 删用户，插上就能选。</li><li>直接对文件系统动手，不经过系统里的包管理器，锁死状态下也能删掉目录。</li><li>脚本和目标清单都是纯文本，执行前可以先打开看清楚它要删什么。</li><li>体积小，6.6 KB，塞哪都行。</li></ul>
   </div>
 
   <div class="panel">
     <h2>装之前</h2>
-    <div class="kv"><div><b>适用</b><span>已解 BL 并刷入 TWRP 的安卓设备</span></div><div><b>体积</b><span>2.8 KB</span></div><div><b>形式</b><span>zip，在 TWRP 里刷入或在终端执行其中的脚本</span></div><div><b>风险</b><span>会清空数据，且不可恢复</span></div></div>
+    <div class="kv"><div><b>适用</b><span>已解 BL 并刷入 TWRP 的安卓设备</span></div><div><b>体积</b><span>6.6 KB</span></div><div><b>形式</b><span>zip，在 TWRP 里刷入或在终端执行其中的脚本</span></div><div><b>风险</b><span>会清空数据，且不可恢复</span></div></div>
   </div>
 
   <div class="note">这条路会动到系统分区之外的用户数据，做完基本等于恢复出厂。动手前想清楚有没有别的东西要先备份。</div>
