@@ -360,7 +360,7 @@ function toast(t) {
 /* ===== 全站唯一的数字源：接上 SMTP 后只改这三行 ===== */
 const OTP_LEN = 8;        // 验证码位数
 const OTP_TTL_MIN = 5;    // 有效期（分钟）
-const HOUR_CAP = 2;       // 每个邮箱每小时最多收几封
+const HOUR_CAP = 2;       // 整站每小时最多发几封（Supabase 是项目级限额，不分邮箱）
 const HOUR_MS = 3600000;
 
 const CN = (m) => {
@@ -370,14 +370,14 @@ const CN = (m) => {
   if (/Password should be at least/i.test(s)) return '密码至少 6 位。';
   if (/invalid format/i.test(s)) return '邮箱格式不对。';
   if (/Email not confirmed/i.test(s)) return '邮箱还没确认，换一个邮箱或联系管理员。';
-  if (/over_email_send_rate_limit/i.test(s)) return '这一小时的发信额度用完了（每小时最多 ' + HOUR_CAP + ' 封），过一会儿再试。';
+  if (/over_email_send_rate_limit/i.test(s)) return '这一小时的发信额度用完了（整站每小时最多 ' + HOUR_CAP + ' 封），过一会儿再试。';
   if (/rate limit|too many/i.test(s)) return '试得太快了，等一会儿再来。';
   if (/Failed to fetch|NetworkError|Load failed/i.test(s)) return '网络没通，检查一下连接。';
   if (/Bucket not found/i.test(s)) return '存储桶还没建好，稍后再试。';
   if (/row-level security|new row violates/i.test(s)) return '没有权限这么做。';
   if (/PGRST205|schema cache/i.test(s)) return '后台数据表还没建好，稍后再试。';
   if (/email_address_invalid/i.test(s)) return '这个邮箱收不到验证码，换一个能收信的。';
-  if (/over_email_send_rate_limit|email rate limit|too many requests/i.test(s)) return '发得太频了，一个邮箱每小时最多 ' + HOUR_CAP + ' 封，等一会儿再来。';
+  if (/over_email_send_rate_limit|email rate limit|too many requests/i.test(s)) return '发得太频了，整站每小时最多 ' + HOUR_CAP + ' 封，等一会儿再来。';
   if (/otp_expired|has expired|token.*expired/i.test(s)) return '验证码过期了，重新发一封。';
   if (/signup_disabled/i.test(s)) return '项目暂时关掉了新用户注册。';
   if (/invalid|token not found|otp/i.test(s)) return '验证码不对，或者已经过期了。';
@@ -489,7 +489,7 @@ let lastSent = { email: '', at: 0 };
 
 /* 所有和验证码相关的数字，都从上面三个常量渲染，页面里不再写死 */
 function renderOtpText() {
-  const tip = '每个邮箱每小时最多 ' + HOUR_CAP + ' 封，验证码 ' + OTP_TTL_MIN + ' 分钟内有效。';
+  const tip = '整站每小时最多 ' + HOUR_CAP + ' 封（所有邮箱合计），验证码 ' + OTP_TTL_MIN + ' 分钟内有效。';
   ['otp-tip', 'reg-tip'].forEach(function (id) {
     const el = $(id); if (el) el.textContent = tip;
   });
@@ -505,32 +505,31 @@ else renderOtpText();
 function sentLog() {
   try { return JSON.parse(localStorage.getItem('touchi_sent') || '{}'); } catch (e) { return {}; }
 }
-function sentInHour(email) {
+function sentInHour() {
   const now = Date.now(), all = sentLog();
-  const arr = (all[email] || []).filter(t => now - t < HOUR_MS);
-  return arr;
+  return (all['_site'] || []).filter(t => now - t < HOUR_MS);
 }
-function markSent(email) {
-  const all = sentLog(), arr = sentInHour(email);
-  arr.push(Date.now()); all[email] = arr;
+function markSent() {
+  const all = sentLog(), arr = sentInHour();
+  arr.push(Date.now()); all['_site'] = arr;
   try { localStorage.setItem('touchi_sent', JSON.stringify(all)); } catch (e) {}
 }
-function minsLeft(email) {
-  const arr = sentInHour(email);
+function minsLeft() {
+  const arr = sentInHour();
   if (!arr.length) return 0;
   return Math.max(1, Math.ceil((HOUR_MS - (Date.now() - arr[0])) / 60000));
 }
 
 async function sendCode(email, btn, msgEl) {
-  const used = sentInHour(email);
+  const used = sentInHour();
   if (used.length >= HOUR_CAP) {
-    if (msgEl) { msgEl.className = 'msg'; msgEl.textContent = '这个邮箱这一小时已经拿到 ' + HOUR_CAP + ' 封了（本站上限就是 ' + HOUR_CAP + ' 封/小时），约 ' + minsLeft(email) + ' 分钟后恢复。'; }
+    if (msgEl) { msgEl.className = 'msg'; msgEl.textContent = '这一小时整站的信已经发满 ' + HOUR_CAP + ' 封了（所有邮箱加在一起算），约 ' + minsLeft() + ' 分钟后恢复。'; }
     startCd(btn, 60);
     return false;
   }
   const gap = 60 - Math.floor((Date.now() - lastSent.at) / 1000);
   if (lastSent.email === email && gap > 0) {
-    if (msgEl) { msgEl.className = 'msg'; msgEl.textContent = '刚发过一封，' + gap + ' 秒后再试。本店每小时只放 ' + HOUR_CAP + ' 封，省着用。'; }
+    if (msgEl) { msgEl.className = 'msg'; msgEl.textContent = '刚发过一封，' + gap + ' 秒后再试。整站每小时只放 ' + HOUR_CAP + ' 封，省着用。'; }
     startCd(btn, gap);
     return false;
   }
@@ -540,9 +539,9 @@ async function sendCode(email, btn, msgEl) {
   try {
     const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
     if (error) throw error;
-    if (msgEl) { msgEl.className = 'msg ok'; msgEl.textContent = '验证码已发到 ' + email + '，' + OTP_TTL_MIN + ' 分钟内有效。这一小时还剩 ' + (HOUR_CAP - sentInHour(email).length - 1) + ' 封额度。'; }
+    if (msgEl) { msgEl.className = 'msg ok'; msgEl.textContent = '验证码已发到 ' + email + '，' + OTP_TTL_MIN + ' 分钟内有效。这一小时还剩 ' + (HOUR_CAP - sentInHour().length - 1) + ' 封额度。'; }
     lastSent = { email: email, at: Date.now() };
-    markSent(email);
+    markSent();
     startCd(btn);
     return true;
   } catch (err) {
@@ -550,7 +549,7 @@ async function sendCode(email, btn, msgEl) {
     const isLimit = (err && err.status === 429) || /over_email_send_rate_limit|rate limit|too many/i.test(raw);
     if (msgEl) {
       msgEl.className = 'msg bad';
-      msgEl.textContent = isLimit ? '这会儿的信发不出去：本店每小时只放 ' + HOUR_CAP + ' 封，等额度回来再试。' : CN(err.message || err);
+      msgEl.textContent = isLimit ? '这会儿的信发不出去：整站每小时只放 ' + HOUR_CAP + ' 封，等额度回来再试。' : CN(err.message || err);
     }
     if (isLimit) startCd(btn, 30);
     else { btn.disabled = false; btn.textContent = old; }
