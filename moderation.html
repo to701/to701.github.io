@@ -29,6 +29,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .card .ft button.warn{color:#a3242c;border-color:#e0c9cb}
 .card .ft button:active{background:var(--tint)}
 .empty{padding:40px 0;text-align:center;font-size:12.5px;color:var(--dim);line-height:1.8}
+.done{font-size:10px;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:1px 5px}
 .badge{font-size:10px;font-weight:600;color:#fff;background:#a3242c;border-radius:3px;padding:1px 5px}
 </style>
 </head>
@@ -99,7 +100,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   function load() {
     box.innerHTML = '<p class="empty">读取中…</p>';
     if (view === 'reports') {
-      api('/rest/v1/comment_reports?select=id,comment_id,created_at,reason,app_comments(id,body,app_key,status)'
+      api('/rest/v1/comment_reports?select=id,comment_id,created_at,reason,status,app_comments(id,body,app_key,status)'
         + '&order=created_at.desc&limit=200', { token: s.access_token })
         .then(function (r) { return r.ok ? r.json() : []; })
         .then(function (list) {
@@ -107,10 +108,14 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
           box.innerHTML = list.map(function (x) {
             var c = x.app_comments || {};
             return '<div class="card" data-cid="' + (c.id || '') + '">'
-              + '<div class="hd"><span class="badge">举报</span>' + esc(x.created_at ? String(x.created_at).slice(0, 16).replace('T', ' ') : '') + '</div>'
+              + '<div class="hd"><span class="badge">举报</span>' + esc(x.created_at ? String(x.created_at).slice(0, 16).replace('T', ' ') : '')
+              + (x.status && x.status !== 'open' ? ' <span class="done">' + (x.status === 'handled' ? '已处理' : '已忽略') + '</span>' : '')
+              + '</div>'
               + '<div class="bd">' + esc(c.body || '（这条已经删了）') + '</div>'
-              + '<div class="ft">' + (c.id && c.status === 'ok'
-                ? '<button class="warn" data-act="hide">屏蔽这条</button>' : '<span class="hd">已处理</span>')
+              + '<div class="ft">'
+              + (c.id && c.status === 'ok' ? '<button class="warn" data-act="hide">屏蔽这条</button>' : '<span class="hd">评论已隐藏</span>')
+              + (x.status === 'open' ? '<button data-act="ok" data-rid="' + x.id + '">标记已处理</button>'
+                                    + '<button data-act="ignore" data-rid="' + x.id + '">忽略</button>' : '')
               + '</div></div>';
           }).join('');
           bind();
@@ -132,6 +137,20 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   }
 
   function bind() {
+    Array.prototype.forEach.call(box.querySelectorAll('button[data-act="ok"],button[data-act="ignore"]'), function (b) {
+      b.addEventListener('click', function () {
+        var rid = b.getAttribute('data-rid');
+        var val = b.getAttribute('data-act') === 'ok' ? 'handled' : 'ignored';
+        b.disabled = true;
+        api('/rest/v1/comment_reports?id=eq.' + rid, {
+          method: 'PATCH', token: s.access_token,
+          headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+          body: JSON.stringify({ status: val })
+        }).then(function (r) {
+          if (r.ok) load(); else { b.disabled = false; b.textContent = '没成功'; }
+        }).catch(function () { b.disabled = false; b.textContent = '网络不通'; });
+      });
+    });
     Array.prototype.forEach.call(box.querySelectorAll('button[data-act="hide"]'), function (b) {
       b.addEventListener('click', function () {
         var card = b.closest('.card');

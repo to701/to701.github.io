@@ -102,10 +102,10 @@
     try { var v = JSON.parse(localStorage.getItem('touchi:blocked') || '[]'); return Array.isArray(v) ? v : []; }
     catch (e) { return []; }
   }
-  function block(uid) {
+  function block(id) {
     try {
-      var all = blocked();
-      if (all.indexOf(uid) < 0) all.push(uid);
+      var all = blocked().map(String);
+      if (all.indexOf(String(id)) < 0) all.push(String(id));
       localStorage.setItem('touchi:blocked', JSON.stringify(all));
     } catch (e) {}
   }
@@ -129,7 +129,7 @@
     }
 
     function load() {
-      api('/rest/v1/comments_public?select=id,parent_id,body,created_at,user_id,who,is_owner'
+      api('/rest/v1/comments_public?select=id,parent_id,body,created_at,who,is_owner,is_mine'
         + '&app_key=eq.' + encodeURIComponent(key) + '&order=created_at.asc&limit=300')
         .then(function (r) {
           if (r.status === 404 || r.status === 400) { st.dead = true; return []; }
@@ -143,7 +143,7 @@
     function draw() {
       var s = session();
       var blk = blocked();
-      var list = (st.list || []).filter(function (c) { return blk.indexOf(c.user_id) < 0; });
+      var list = (st.list || []).filter(function (c) { return blk.indexOf(String(c.id)) < 0; });
       var tops = list.filter(function (c) { return !c.parent_id; });
       var kids = {};
       list.filter(function (c) { return c.parent_id; }).forEach(function (c) {
@@ -192,7 +192,7 @@
     }
 
     function itemHtml(c) {
-      return '<div class="cm-item" data-id="' + c.id + '" data-uid="' + esc(c.user_id) + '">'
+      return '<div class="cm-item" data-id="' + c.id + '" data-mine="' + (c.is_mine ? '1' : '0') + '">'
         + '<span class="cm-ava">' + esc((c.who || '匿').slice(0, 1)) + '</span>'
         + '<div class="cm-main">'
         + '<div class="cm-top"><b>' + esc(c.who || '匿名') + '</b>'
@@ -220,7 +220,7 @@
 
       Array.prototype.forEach.call(el.querySelectorAll('.cm-item'), function (it) {
         var id = Number(it.getAttribute('data-id'));
-        var uid = it.getAttribute('data-uid');
+        var mine = it.getAttribute('data-mine') === '1';
         var c = (st.list || []).filter(function (x) { return x.id === id; })[0];
         Array.prototype.forEach.call(it.querySelectorAll('[data-act]'), function (b) {
           b.addEventListener('click', function () {
@@ -233,25 +233,25 @@
               if (ta2) { ta2.focus(); }
               return;
             }
-            if (act === 'more') showMenu(it, id, uid);
+            if (act === 'more') showMenu(it, id, mine);
           });
         });
       });
     }
 
-    function showMenu(it, id, uid) {
+    function showMenu(it, id, mine) {
       var old = el.querySelector('.cm-menu');
       if (old) old.parentNode.removeChild(old);
       var box = document.createElement('div');
       box.className = 'cm-menu';
-      box.innerHTML = '<button type="button" data-m="block">屏蔽这个人</button>'
+      box.innerHTML = '<button type="button" data-m="block">屏蔽这条</button>'
         + '<button type="button" data-m="report">举报</button>'
-        + (st.admin ? '<button type="button" class="warn" data-m="del">删帖</button>' : '');
+        + ((mine || st.admin) ? '<button type="button" class="warn" data-m="del">' + (mine ? '删除' : '删帖') + '</button>' : '');
       it.querySelector('.cm-main').appendChild(box);
       Array.prototype.forEach.call(box.querySelectorAll('button'), function (b) {
         b.addEventListener('click', function () {
           var m = b.getAttribute('data-m');
-          if (m === 'block') { block(uid); draw(); }
+          if (m === 'block') { block(id); draw(); }
           if (m === 'report') report(id);
           if (m === 'del') del(id);
         });
@@ -274,7 +274,7 @@
 
     function del(id) {
       var s = session();
-      if (!s || !st.admin) return;
+      if (!s) return;
       api('/rest/v1/app_comments?id=eq.' + id, {
         method: 'PATCH', token: s.access_token,
         headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
