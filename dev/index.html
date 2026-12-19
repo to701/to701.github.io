@@ -1444,7 +1444,7 @@ function rowLive(a) {
 
 /* ---------- 审核通知邮件：走 QQ 邮箱直发（Supabase 函数） ---------- */
 const NOTIFY = SUPA_URL + '/functions/v1/notify';
-async function sendNotice(row, kind, reason) {
+async function sendNotice(row, kind, note) {
   const to = mailTo(row);
   if (!to) throw new Error('这条提交查不到邮箱，发不了信。');
   const { data: ss } = await sb.auth.getSession();
@@ -1463,7 +1463,7 @@ async function sendNotice(row, kind, reason) {
       },
       body: JSON.stringify({
         to, name: row.name || '', version: row.version || '',
-        kind, reason: reason || ''
+        kind, reason: note || '', note: note || ''
       })
     });
     const j = await r.json().catch(() => ({}));
@@ -1482,6 +1482,11 @@ function openPass(id) {
   $('pass-to').hidden = !to;
   $('pass-to').innerHTML = to ? '通过通知会直接发到　<b>' + esc(to) + '</b>' : '这条提交没有邮箱，只能静默上架。';
   $('pass-send').hidden = !to;
+  const title = row ? (row.name || '你的应用') + (row.version ? ' v' + row.version : '') : '你的应用';
+  const def = '您上传的《' + title + '》已经审核通过，现在已在 Touchi store 上架，用户可以直接在店里搜索、下载。';
+  $('pass-chip').dataset.full = def;
+  $('pass-note').value = def;
+  $('pass-chip').classList.add('on');
   $('m-pass').textContent = ''; $('m-pass').className = 'msg';
   $('pass').hidden = false;
 }
@@ -1516,6 +1521,12 @@ async function applyPass(id) {
   }
 }
 
+$('pass-chips').onclick = (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  $('pass-note').value = b.dataset.full || '';
+  $('pass-note').focus();
+};
 $('pass-cancel').onclick = closePass;
 $('pass-only').onclick = () => doPass(false);
 $('pass-send').onclick = () => doPass(true);
@@ -1531,7 +1542,7 @@ async function doPass(withMail) {
     await applyPass(passId);
     let sent = false;
     if (withMail) {
-      try { await sendNotice(row, 'approved', ''); sent = true; }
+      try { await sendNotice(row, 'approved', $('pass-note').value.trim()); sent = true; }
       catch (err) {
         $('m-pass').className = 'msg bad';
         $('m-pass').textContent = '已上架，但通知没发出去：' + (err.message || '稍后再试');
@@ -1682,6 +1693,10 @@ document.addEventListener('click', async (e) => {
     <h3>通过这条提交</h3>
     <p class="sub" id="pass-name">—</p>
     <p class="meta who" id="pass-to" hidden></p>
+    <div class="chips" id="pass-chips">
+      <button type="button" id="pass-chip" data-full="">通过 · 已上架</button>
+    </div>
+    <textarea id="pass-note" rows="3" placeholder="通知里要说的话，可以自己改"></textarea>
     <p class="msg" id="m-pass"></p>
     <div class="acts">
       <button class="btn out" id="pass-cancel" type="button">取消</button>
