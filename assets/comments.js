@@ -129,8 +129,10 @@
     }
 
     function load() {
+      var s0 = session();
       api('/rest/v1/comments_public?select=id,parent_id,body,created_at,who,is_owner,is_mine'
-        + '&app_key=eq.' + encodeURIComponent(key) + '&order=created_at.asc&limit=300')
+        + '&app_key=eq.' + encodeURIComponent(key) + '&order=created_at.asc&limit=300',
+        s0 ? { token: s0.access_token } : undefined)
         .then(function (r) {
           if (r.status === 404 || r.status === 400) { st.dead = true; return []; }
           if (!r.ok) throw new Error('http ' + r.status);
