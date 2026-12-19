@@ -10,6 +10,10 @@
   --bg:#fff;--line:#e2e2e8;--line-2:#efeff3;
   --text:#0b0b0f;--muted:#5f5f6a;--dim:#8e8e99;--tint:#f2f2f5;color-scheme:light;
 }
+html[data-theme="dark"]{--bg:#0b0b0f;--line:#24242c;--line-2:#1a1a21;--text:#f2f2f5;--muted:#a6a6b2;--dim:#7c7c88;--tint:#16161c;color-scheme:dark}
+/* 夜间白线显粗，两边各收 2px */
+html[data-theme="dark"] .spec div,html[data-theme="dark"] .sec,html[data-theme="dark"] .panel,html[data-theme="dark"] .kv,html[data-theme="dark"] .note{margin-inline:2px}
+
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;background:var(--bg)}
 body{
@@ -50,6 +54,7 @@ a{color:inherit;text-decoration:none}
 .err a{display:inline-block;margin-top:14px;color:var(--text);font-weight:600}
 </style>
 <script src="assets/rate.js"></script>
+<script>try{if(localStorage.getItem("touchi:theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
 </head>
 <body>
 
