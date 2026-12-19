@@ -1440,6 +1440,116 @@ function rowLive(a) {
   </article>`;
 }
 
+/* ---------- 审核通知邮件：走 QQ 邮箱直发（Supabase 函数） ---------- */
+const NOTIFY = SUPA_URL + '/functions/v1/notify';
+async function sendNotice(row, kind, reason) {
+  const to = mailTo(row);
+  if (!to) throw new Error('这条提交查不到邮箱，发不了信。');
+  const { data: ss } = await sb.auth.getSession();
+  const token = ss.session?.access_token;
+  if (!token) throw new Error('登录状态过期了，重新登录。');
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 20000);
+  try {
+    const r = await fetch(NOTIFY, {
+      method: 'POST',
+      signal: ctl.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + token,
+        'apikey': SUPA_KEY
+      },
+      body: JSON.stringify({
+        to, name: row.name || '', version: row.version || '',
+        kind, reason: reason || ''
+      })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.ok !== true) throw new Error(j.error || ('发信失败 ' + r.status));
+    return true;
+  } finally { clearTimeout(timer); }
+}
+
+/* 通过：先问一句要不要发信，再改状态 */
+let passId = null;
+function openPass(id) {
+  passId = id;
+  const row = (S.queue || []).find(a => a.id === id);
+  $('pass-name').textContent = row ? (row.name + (row.version ? '  v' + row.version : '')) : '';
+  const to = row ? mailTo(row) : '';
+  $('pass-to').hidden = !to;
+  $('pass-to').innerHTML = to ? '通过通知会直接发到　<b>' + esc(to) + '</b>' : '这条提交没有邮箱，只能静默上架。';
+  $('pass-send').hidden = !to;
+  $('m-pass').textContent = ''; $('m-pass').className = 'msg';
+  $('pass').hidden = false;
+}
+function closePass() { $('pass').hidden = true; passId = null; }
+
+async function applyPass(id) {
+  const a = (S.queue || []).find(x => x.id === id) || null;
+  const tid = a && (a.category || '').indexOf('upd:') === 0 ? a.category.slice(4) : '';
+  if (tid) {
+    const { error } = await sb.from(['a', 'pp', 's'].join('')).update({
+      apk_path: a.apk_path,
+      apk_url: a.apk_url,
+      apk_size: a.apk_size,
+      version: a.version,
+      package_name: a.package_name || undefined,
+      description: a.description || undefined,
+      status: 'approved',
+      review_note: null,
+      updated_at: new Date().toISOString()
+    }).eq('id', tid);
+    if (error) throw error;
+    await sb.from(['a', 'pp', 's'].join('')).update({
+      status: 'rejected',
+      review_note: '已并入《' + (a.name || '') + '》v' + (a.version || '') + '，本条只是这次更新的审批记录',
+      category: null
+    }).eq('id', a.id);
+  } else {
+    const { error } = await sb.from(['a', 'pp', 's'].join('')).update({
+      status: 'approved', review_note: null
+    }).eq('id', id);
+    if (error) throw error;
+  }
+}
+
+$('pass-cancel').onclick = closePass;
+$('pass-only').onclick = () => doPass(false);
+$('pass-send').onclick = () => doPass(true);
+$('pass').onclick = (e) => { if (e.target === $('pass')) closePass(); };
+
+async function doPass(withMail) {
+  const row = (S.queue || []).find(a => a.id === passId) || null;
+  const btn = withMail ? $('pass-send') : $('pass-only');
+  btn.disabled = true;
+  const old = btn.textContent;
+  btn.textContent = withMail ? '发送中…' : '上架中…';
+  try {
+    await applyPass(passId);
+    let sent = false;
+    if (withMail) {
+      try { await sendNotice(row, 'approved', ''); sent = true; }
+      catch (err) {
+        $('m-pass').className = 'msg bad';
+        $('m-pass').textContent = '已上架，但通知没发出去：' + (err.message || '稍后再试');
+        await refreshAll(); render();
+        return;
+      }
+    }
+    closePass();
+    toast(withMail && sent ? '已通过，通知已从 QQ 邮箱发出' : (sent ? '已通过并通知' : '已通过，商店里会看到它'));
+    await refreshAll();
+    render();
+  } catch (err) {
+    $('m-pass').className = 'msg bad';
+    $('m-pass').textContent = CN(err.message || err.message || '没改成，稍后再试');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = old;
+  }
+}
+
 /* 驳回理由弹层 */
 let rejId = null;
 function openReject(id) {
@@ -1484,9 +1594,18 @@ async function doReject(withMail) {
   try {
     const { error } = await sb.from(['a', 'pp', 's'].join('')).update({ status: 'rejected', review_note: why }).eq('id', rejId);
     if (error) throw error;
+    let sent = false;
+    if (withMail && row) {
+      try { await sendNotice(row, 'rejected', why); sent = true; }
+      catch (err) {
+        closeReject();
+        toast('已驳回，但通知没发出去：' + (err.message || '稍后再试'));
+        await refreshAll(); render();
+        return;
+      }
+    }
     closeReject();
-    toast('已驳回，原因已写在他的「我的提交」里');
-    if (withMail && row) location.href = notifyHref(row, 'reject', why);
+    toast(sent ? '已驳回，通知已从 QQ 邮箱发出' : '已驳回，原因已写在他的「我的提交」里');
     await refreshAll();
     render();
   } catch (err) {
@@ -1532,34 +1651,9 @@ document.addEventListener('click', async (e) => {
   S.busy = true;
   try {
     if (ok) {
-      const a = (S.queue || []).find(x => x.id === id) || null;
-      const tid = a && (a.category || '').indexOf('upd:') === 0 ? a.category.slice(4) : '';
-      if (tid) {
-        const { error } = await sb.from(['a', 'pp', 's'].join('')).update({
-          apk_path: a.apk_path,
-          apk_url: a.apk_url,
-          apk_size: a.apk_size,
-          version: a.version,
-          package_name: a.package_name || undefined,
-          description: a.description || undefined,
-          status: 'approved',
-          review_note: null,
-          updated_at: new Date().toISOString()
-        }).eq('id', tid);
-        if (error) throw error;
-        await sb.from(['a', 'pp', 's'].join('')).update({
-          status: 'rejected',
-          review_note: '已并入《' + (a.name || '') + '》v' + (a.version || '') + '，本条只是这次更新的审批记录',
-          category: null
-        }).eq('id', a.id);
-        toast('已更新，线上那一版已经换成 v' + (a.version || '?'));
-      } else {
-        const { error } = await sb.from(['a', 'pp', 's'].join('')).update({
-          status: 'approved', review_note: null
-        }).eq('id', id);
-        if (error) throw error;
-        toast('已通过，商店里会看到它');
-      }
+      S.busy = false;
+      openPass(id);
+      return;
     } else if (no) {
       openReject(id);
       return;
@@ -1581,23 +1675,59 @@ document.addEventListener('click', async (e) => {
 </script>
 
 
+<div class="modal" id="pass" hidden>
+  <div class="mbox">
+    <h3>通过这条提交</h3>
+    <p class="sub" id="pass-name">—</p>
+    <p class="meta who" id="pass-to" hidden></p>
+    <p class="msg" id="m-pass"></p>
+    <div class="acts">
+      <button class="btn out" id="pass-cancel" type="button">取消</button>
+      <button class="btn out" id="pass-only" type="button">只上架</button>
+      <button class="btn" id="pass-send" type="button">上架并通知</button>
+    </div>
+  </div>
+</div>
+
+
 <div class="modal" id="rej" hidden>
   <div class="mbox">
-    <h3>驳回这条提交</h3>
+    <h3>不通过 · 通知开发者</h3>
     <p class="sub" id="rej-name">—</p>
     <p class="meta who" id="rej-to" hidden></p>
     <div class="chips" id="rej-chips">
-      <button type="button" data-full="安装包打不开，请重新打包后再传。">安装包打不开</button>
-      <button type="button" data-full="版本号和安装包里写的不一致，请改正后重传。">版本号不一致</button>
-      <button type="button" data-full="应用名称或图标不合规，请调整后重传。">名称或图标不合规</button>
-      <button type="button" data-full="和已上架的应用重复了，请换一个版本或说明区别。">和已上架的重复</button>
+      <button type="button" data-full="安装包在真机上装不上，请换一个能正常安装的包重新提交。">安装包装不上</button>
+      <button type="button" data-full="应用打开立刻闪退，主流程跑不通，请修好后再提交。">打开就闪退</button>
+      <button type="button" data-full="填的版本号和安装包里写的不一致，请改成一致的再传。">版本号对不上</button>
+      <button type="button" data-full="应用名和实际功能对不上，请改成能说明用途的名字。">名称与功能不符</button>
+      <button type="button" data-full="描述里有夸大、误导性的说法，请按真实功能改写。">描述夸大或误导</button>
+      <button type="button" data-full="图标模糊、变形，或者和功能没有关系，请换一个清楚合规的图标。">图标不清或不相关</button>
+      <button type="button" data-full="和店里已上架的应用重复了，请说明区别，或做更新包提交。">与已上架应用重复</button>
+      <button type="button" data-full="包名和其他应用冲突，换个包名重新打包再传。">包名与其他应用冲突</button>
+      <button type="button" data-full="申请了和功能无关的权限，请去掉后再提交。">申请了无关权限</button>
+      <button type="button" data-full="有后台自启动行为，请在描述里说明用途，或去掉这个行为。">存在后台自启动</button>
+      <button type="button" data-full="安装包里有广告或第三方推广，本店不收录，请去掉。">含广告或推广</button>
+      <button type="button" data-full="有引流、付费解锁、外部下载链接，请去掉后再提交。">含引流或付费链接</button>
+      <button type="button" data-full="会把数据传到服务器却没在描述里说明，请补充说明或去掉。">有未说明的联网上传</button>
+      <button type="button" data-full="收集设备信息没有说明用途，请补充说明，或去掉采集。">收集设备信息未说明</button>
+      <button type="button" data-full="包里打进了别的应用安装包，属于捆绑，请清干净再传。">内含其他安装包</button>
+      <button type="button" data-full="代码或素材涉嫌抄袭他人作品，请换成自己的内容。">资源涉嫌抄袭</button>
+      <button type="button" data-full="用了别人的商标、品牌标识，请换成自己的，避免侵权。">使用了他人品牌标识</button>
+      <button type="button" data-full="内容涉及违法违规，本店不收录。">内容违法违规</button>
+      <button type="button" data-full="内容有低俗或不良暗示，请整改后重新提交。">含低俗或不良暗示</button>
+      <button type="button" data-full="功能太单薄，达不到上架标准，请补充完善后再提交。">功能过于单薄</button>
+      <button type="button" data-full="存在已知安全风险，请修复后再提交。">存在安全风险</button>
+      <button type="button" data-full="安装包体积异常或含大量冗余文件，请清理后再传。">体积异常或含冗余文件</button>
+      <button type="button" data-full="适配机型太少、兼容性差，请优化后再提交。">兼容性太差</button>
+      <button type="button" data-full="没有说明最低支持的系统版本，请在描述里补充。">未注明最低系统版本</button>
+      <button type="button" data-full="更新包没有说明本次改动，请补充更新说明后再提交。">更新包没说改了什么</button>
     </div>
     <textarea id="rej-note" rows="3" placeholder="写清楚原因，开发者能在「我的提交」里看到"></textarea>
     <p class="msg" id="m-rej"></p>
     <div class="acts">
       <button class="btn out" id="rej-cancel" type="button">取消</button>
-      <button class="btn out" id="rej-mail" type="button" hidden>驳回并写邮件</button>
-      <button class="btn" id="rej-ok" type="button">确认驳回</button>
+      <button class="btn out" id="rej-mail" type="button" hidden>发送并驳回</button>
+      <button class="btn out" id="rej-ok" type="button">只驳回不发信</button>
     </div>
   </div>
 </div>
