@@ -110,7 +110,20 @@ button{font:inherit}
   border:1px solid var(--line);border-radius:2px;padding:1px 4px;margin-right:5px;
   vertical-align:1px;letter-spacing:.04em;
 }
-.desc{margin:6px 0 0;font-size:12.5px;line-height:1.66;color:var(--muted)}
+.desc{
+  margin:6px 0 0;font-size:12.5px;line-height:1.66;color:var(--muted);
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;
+  overflow:hidden;
+}
+/* 置顶图钉：灰色，压在图标左上角 */
+.row[data-pin="1"] .ico{position:relative}
+.row[data-pin="1"] .ico::after{
+  content:"";position:absolute;left:-7px;top:-7px;width:23px;height:23px;border-radius:50%;
+  background:#7d7d88 url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'%3E%3Cpath d='M16 12V4h1V2H7v2h1v8l-2 2v2h5v6h2v-6h5v-2l-2-2z'/%3E%3C/svg%3E") center/13px 13px no-repeat;
+  border:2px solid var(--bg);box-sizing:content-box;
+  box-shadow:0 1px 3px rgba(0,0,0,.18);
+}
+.more{margin:6px 0 0;font-size:11.5px;color:var(--dim)}
 .act{flex:none;display:flex;align-items:center;align-self:center}
 .get{
   display:inline-block;font-size:12.5px;font-weight:600;color:#fff;
@@ -275,10 +288,10 @@ button{font:inherit}
     r._kw = (r.textContent || '').toLowerCase().replace(/\s+/g, ' ');
     r.addEventListener('click', function (e) {
       if (e.target.closest('.get')) return;
-      var dl = r.getAttribute('data-dl');
-      if (dl) { location.href = dl; return; }
       var href = r.getAttribute('data-href');
-      if (href) location.href = href;
+      if (href) { location.href = href; return; }
+      var dl = r.getAttribute('data-dl');
+      if (dl) { location.href = dl; }
     });
   }
   Array.prototype.forEach.call(rows(), bind);
@@ -377,6 +390,8 @@ button{font:inherit}
       dl += (dl.indexOf('?') >= 0 ? '&' : '?') + 'download=' + encodeURIComponent(nm);
     }
     el.setAttribute('data-dl', dl);
+    if (a.id) el.setAttribute('data-href', 'app.html?id=' + encodeURIComponent(a.id));
+    if (a.package_name === 'com.touchi.cleaner') el.setAttribute('data-pin', '1');
     var ico = a.icon_url
       ? '<img src="' + esc(a.icon_url) + '" alt="" width="108" height="108" loading="lazy" decoding="async">'
       : '<span class="ph">' + esc((a.name || '?').trim().slice(0, 1)) + '</span>';
@@ -389,6 +404,7 @@ button{font:inherit}
       + '<div class="info"><h2>' + esc(a.name || '未命名') + '</h2>'
       + '<p class="meta"><span class="fmt">APK</span>' + meta.map(esc).join(' · ') + '</p>'
       + (a.description ? '<p class="desc">' + esc(a.description) + '</p>' : '')
+      + '<p class="more">查看详情 ›</p>'
       + '</div>'
       + (dl ? '<div class="act"><a class="get" href="' + esc(dl) + '" rel="noopener">获取</a></div>'
             : '<div class="act"><span class="get off">整理中</span></div>');
@@ -400,7 +416,7 @@ button{font:inherit}
     return el;
   }
 
-  var url = SUPA + '/rest/v1/apps?select=name,version,package_name,description,apk_url,apk_size,icon_url,created_at'
+  var url = SUPA + '/rest/v1/apps?select=id,name,version,package_name,description,apk_url,apk_size,icon_url,created_at'
     + '&status=eq.approved&order=created_at.desc&limit=200';
   var CACHE = 'touchi.apps.cache.v1';
 
