@@ -413,6 +413,7 @@ html[data-theme="dark"] .row,html[data-theme="dark"] .foot,html[data-theme="dark
     el.setAttribute('data-dl', dl);
     if (a.id) el.setAttribute('data-href', 'app.html?id=' + encodeURIComponent(a.id));
     if (a.id) el.setAttribute('data-app', a.id);
+    if (a.package_name === 'com.touchi.cleaner') el.setAttribute('data-pin', '1');
     var ico = a.icon_url
       ? '<img src="' + esc(a.icon_url) + '" alt="" width="108" height="108" loading="lazy" decoding="async">'
       : '<span class="ph">' + esc((a.name || '?').trim().slice(0, 1)) + '</span>';
@@ -496,9 +497,10 @@ html[data-theme="dark"] .row,html[data-theme="dark"] .foot,html[data-theme="dark
     var box = document.getElementById('list');
     if (!box) return;
     var kids = Array.prototype.slice.call(box.children);
+    var has = Object.keys(PINNED).length > 0;
     kids.forEach(function (el) {
+      if (!has) return;   // 后台还没设过，保留默认置顶
       var id = el.getAttribute('data-app');
-      if (el.getAttribute('data-pin') === '1') return;
       if (id && PINNED[id]) el.setAttribute('data-pin', '1');
       else el.removeAttribute('data-pin');
     });
