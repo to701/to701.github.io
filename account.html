@@ -174,8 +174,9 @@ html[data-theme="dark"] .top{border-bottom-color:#2b2b34}
   'use strict';
   var SUPA = 'https://zksvgqqohqmqnooivtaw.supabase.co';
   var SKEY = 'sb_publishable_EiMOp2ou6FzQ14LtQg5BoA_P1RWBkKo';
-  var AVS = ['★', '●', '▲', '◆', '✦', '☾', '✚', '❖'];
+  var AVS = ['●', '▲', '◆', '✦', '☾', '✚', '❖', '❄'];
   function avHTML(v){
+    if (v === '★') v = '';
     if (v && v.indexOf('data:image/') === 0) return '<div class="ava"><img src="' + v + '" alt=""></div>';
     if (v) return '<div class="ava emo">' + esc(v) + '</div>';
     return '<div class="ava"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="4.2"/><path d="M3.9 21.7c0-4.5 3.6-7.3 8.1-7.3s8.1 2.8 8.1 7.3z"/></svg></div>';
@@ -416,7 +417,7 @@ html[data-theme="dark"] .top{border-bottom-color:#2b2b34}
       + '<input type="file" id="avfile" accept="image/*" style="display:none"></div>'
       + '<div class="row2"><button class="btn ghost" id="c" type="button">取消</button><button class="btn" id="ok" type="button">保存</button></div>';
     var box = openDlg(html);
-    var chosen = p.av || '';
+    var chosen = (p.av === '★' ? '' : (p.av || ''));
     var up = box.querySelector('#avup'), file = box.querySelector('#avfile');
     if (/^data:image\//.test(chosen)) { up.classList.add('on'); up.innerHTML = '<img src="' + chosen + '" alt="">'; }
     Array.prototype.forEach.call(box.querySelectorAll('#avg button[data-av]'), function (b) {

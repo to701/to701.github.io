@@ -128,6 +128,7 @@ html[data-theme="dark"] .row,html[data-theme="dark"] .foot,html[data-theme="dark
 .row[data-pin="1"]::after{
   content:"";position:absolute;right:15px;top:12px;width:17px;height:17px;
   background:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23a0a0ab'%3E%3Cpath d='M16 12V4h1V2H7v2h1v8l-2 2v2h5v6h2v-6h5v-2l-2-2z'/%3E%3C/svg%3E") center/17px 17px no-repeat;
+  transform:rotate(45deg);
   pointer-events:none;
 }
 .more{margin:6px 0 0;font-size:11.5px;color:var(--dim)}
@@ -576,6 +577,8 @@ html[data-theme="dark"] .row,html[data-theme="dark"] .foot,html[data-theme="dark
     var pp = {};
     try { pp = JSON.parse(localStorage.getItem('touchi:profile:' + SS.user.id) || '{}') || {}; } catch (e) {}
     av = pp.av || '';
+    if (av === '★') av = '';
+    if (av === '★') { av = ''; try { delete pp.av; localStorage.setItem('touchi:profile:' + SS.user.id, JSON.stringify(pp)); } catch (e) {} }
   }
   if (/^data:image\//.test(av)) {
     avBtn.innerHTML = '<img src="' + av + '" alt="">';
