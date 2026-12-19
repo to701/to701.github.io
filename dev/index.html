@@ -200,7 +200,7 @@ footer{max-width:860px; margin:0 auto; padding:0 20px 60px; color:var(--dim); fo
         </div>
         <button class="btn wide" id="do-otp" type="submit" style="margin-top:16px">登录</button>
         <p class="msg" id="m-otp"></p>
-        <p class="tip">5 分钟内有效，同一个邮箱每小时最多收 2 封。</p>
+        <p class="tip">每个邮箱每小时最多 2 封，验证码 5 分钟内有效。</p>
         <p class="tip"><span class="lnk" id="otp-back">回密码登录</span></p>
       </form>
     </div>
@@ -218,6 +218,7 @@ footer{max-width:860px; margin:0 auto; padding:0 20px 60px; color:var(--dim); fo
           </label>
           <button class="btn wide" id="reg-send" type="submit">发送验证码</button>
           <p class="msg" id="m-reg"></p>
+          <p class="tip">每个邮箱每小时最多 2 封，验证码 5 分钟内有效。</p>
         </form>
       </div>
 
@@ -479,8 +480,34 @@ function startCd(btn, sec) {
 }
 
 let lastSent = { email: '', at: 0 };
+const HOUR_CAP = 2, HOUR_MS = 3600000;
+
+function sentLog() {
+  try { return JSON.parse(localStorage.getItem('touchi_sent') || '{}'); } catch (e) { return {}; }
+}
+function sentInHour(email) {
+  const now = Date.now(), all = sentLog();
+  const arr = (all[email] || []).filter(t => now - t < HOUR_MS);
+  return arr;
+}
+function markSent(email) {
+  const all = sentLog(), arr = sentInHour(email);
+  arr.push(Date.now()); all[email] = arr;
+  try { localStorage.setItem('touchi_sent', JSON.stringify(all)); } catch (e) {}
+}
+function minsLeft(email) {
+  const arr = sentInHour(email);
+  if (!arr.length) return 0;
+  return Math.max(1, Math.ceil((HOUR_MS - (Date.now() - arr[0])) / 60000));
+}
 
 async function sendCode(email, btn, msgEl) {
+  const used = sentInHour(email);
+  if (used.length >= HOUR_CAP) {
+    if (msgEl) { msgEl.className = 'msg'; msgEl.textContent = '这个邮箱这一小时已经拿到 2 封了（本站上限就是 2 封/小时），约 ' + minsLeft(email) + ' 分钟后恢复。'; }
+    startCd(btn, 60);
+    return false;
+  }
   const gap = 60 - Math.floor((Date.now() - lastSent.at) / 1000);
   if (lastSent.email === email && gap > 0) {
     if (msgEl) { msgEl.className = 'msg'; msgEl.textContent = '刚发过一封，' + gap + ' 秒后再试。本店每小时只放 2 封，省着用。'; }
@@ -493,8 +520,9 @@ async function sendCode(email, btn, msgEl) {
   try {
     const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
     if (error) throw error;
-    if (msgEl) { msgEl.className = 'msg ok'; msgEl.textContent = '验证码已发到 ' + email + '，5 分钟内有效。'; }
+    if (msgEl) { msgEl.className = 'msg ok'; msgEl.textContent = '验证码已发到 ' + email + '，5 分钟内有效。这一小时还剩 ' + (HOUR_CAP - sentInHour(email).length - 1) + ' 封额度。'; }
     lastSent = { email: email, at: Date.now() };
+    markSent(email);
     startCd(btn);
     return true;
   } catch (err) {
