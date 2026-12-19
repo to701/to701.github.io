@@ -93,6 +93,7 @@ li:last-child{margin-bottom:0}
 .mir a{color:#5a5a66;text-decoration:underline;text-underline-offset:2px}
 </style>
 <script src="../../assets/rate.js"></script>
+<script src="../../assets/comments.js"></script>
 <script>try{if(localStorage.getItem("touchi:theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
 </head>
 <body>
@@ -123,6 +124,11 @@ li:last-child{margin-bottom:0}
     <div id="rate"></div>
   </div>
 
+  <div class="panel" id="cm-panel">
+    <h2>评论</h2>
+    <div id="cm"></div>
+  </div>
+
   <div class="panel">
     <h2>这是什么</h2>
     <p>同一套救机逻辑的电脑版。手机屏幕点不动、连不上，就把数据线插到电脑上，这边接过去。内置 adb 和精简运行环境，不需要机器上装过 Java。</p><p>界面是一屏往下滑的四段，插上线之后按从上往下的顺序看就行。</p>
@@ -144,5 +150,6 @@ li:last-child{margin-bottom:0}
 </div>
 
 <script>window.TouchiRate&&TouchiRate.mount(document.getElementById("rate"),"pc");</script>
+<script>window.TouchiComments&&TouchiComments.mount(document.getElementById("cm"),"pc");</script>
 </body>
 </html>

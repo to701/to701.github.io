@@ -57,6 +57,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .btn:active{opacity:.86}
 .btn[disabled]{opacity:.4}
 .btn.ghost{background:none;color:var(--text);border:1px solid var(--line);font-weight:500}
+.keep{display:flex;align-items:center;gap:8px;margin:2px 0 14px;font-size:12.5px;color:var(--muted);cursor:pointer}
+.keep input{width:15px;height:15px;accent-color:var(--text);margin:0}
 .msg{margin:12px 0 0;font-size:12.5px;color:var(--muted);line-height:1.7;min-height:18px}
 .msg.bad{color:#c0392b}
 html[data-theme="dark"] .msg.bad{color:#ff8b80}
@@ -268,6 +270,7 @@ html[data-theme="dark"] .top{border-bottom-color:#2b2b34}
     if (stage === 'mail') {
       f.innerHTML =
         '<div class="fld"><label>邮箱</label><input id="mail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com"></div>'
+        + '<label class="keep"><input id="keep" type="checkbox"> 5 天内免登录</label>'
         + '<button class="btn" id="go" type="button">发验证码</button>';
       swap.textContent = pending.mode === 'signup' ? '已经有账号了，直接登录' : '还没有账号，去注册';
       document.getElementById('go').addEventListener('click', sendCode);
@@ -305,6 +308,8 @@ html[data-theme="dark"] .top{border-bottom-color:#2b2b34}
   function sendCode() {
     var mail = (document.getElementById('mail').value || '').trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { setMsg('邮箱格式不对。', 1); return; }
+    var kp = document.getElementById('keep');
+    pending.keep = !!(kp && kp.checked);
     var btn = document.getElementById('go');
     btn.disabled = true; setMsg('发送中…');
     sb().then(function (c) {
@@ -334,6 +339,10 @@ html[data-theme="dark"] .top{border-bottom-color:#2b2b34}
       btn.disabled = false;
       if (r.error) { setMsg('验证码不对，或者已经过期了。', 1); return; }
       currentSession = r.data.session;
+      try {
+        localStorage.setItem('touchi:keep', pending.keep ? '1' : '0');
+        localStorage.setItem('touchi:login_at', String(Date.now()));
+      } catch (e) {}
       if (pending.mode === 'signup') { stage = 'pw'; paintForm(); setMsg('验证过了，最后设个密码。'); }
       else { setMsg('登录成功。'); setTimeout(boot, 400); }
     }).catch(function () { btn.disabled = false; setMsg('网络不通，稍后再试。', 1); });
@@ -449,18 +458,44 @@ html[data-theme="dark"] .top{border-bottom-color:#2b2b34}
     });
   });
 
+  function mountAdmin() {
+    sb().then(function (c) { return c.rpc('is_admin'); }).then(function (r) {
+      if (r.data !== true) return;
+      var quit = document.getElementById('quit');
+      if (!quit || document.getElementById('to-mod')) return;
+      var b = document.createElement('button');
+      b.className = 'srow'; b.id = 'to-mod'; b.type = 'button';
+      b.innerHTML = '<span>评论管理</span><span class="v">举报与删帖</span>';
+      b.addEventListener('click', function () { location.href = 'moderation.html'; });
+      quit.parentNode.insertBefore(b, quit);
+    }).catch(function () {});
+  }
+
   function alertMsg(t) {
     var box = openDlg('<h4>' + esc(t) + '</h4><div class="row2"><button class="btn" id="ok" type="button">知道了</button></div>');
     box.querySelector('#ok').addEventListener('click', closeDlg);
   }
 
   /* ---------- 启动 ---------- */
+  function stale() {
+    var keep = localStorage.getItem('touchi:keep');
+    var at = Number(localStorage.getItem('touchi:login_at') || 0);
+    if (keep === '1') return !!(at && Date.now() - at > 5 * 864e5);
+    if (keep === '0') return !sessionStorage.getItem('touchi:seen');
+    return false;
+  }
+
   function boot() {
     main.innerHTML = '<p class="msg">读取中…</p>';
-    sb().then(function (c) { return c.auth.getSession(); }).then(function (r) {
+    var first = !sessionStorage.getItem('touchi:seen');
+    try { sessionStorage.setItem('touchi:seen', '1'); } catch (e) {}
+    sb().then(function (c) {
+      if (first && stale()) return c.auth.signOut().then(function () { return c.auth.getSession(); });
+      return c.auth.getSession();
+    }).then(function (r) {
       var s = r.data && r.data.session;
       currentSession = s || null;
-      if (s) { dots.style.display = ''; userView(s); }
+      if (s) { dots.style.display = ''; userView(s); mountAdmin(); }
       else {
         dots.style.display = 'none';
         if (theme() === 'dark') { /* 未登录也可切主题 */ }

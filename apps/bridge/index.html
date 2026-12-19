@@ -93,6 +93,7 @@ li:last-child{margin-bottom:0}
 .mir a{color:#5a5a66;text-decoration:underline;text-underline-offset:2px}
 </style>
 <script src="../../assets/rate.js"></script>
+<script src="../../assets/comments.js"></script>
 <script>try{if(localStorage.getItem("touchi:theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
 </head>
 <body>
@@ -123,6 +124,11 @@ li:last-child{margin-bottom:0}
     <div id="rate"></div>
   </div>
 
+  <div class="panel" id="cm-panel">
+    <h2>评论</h2>
+    <div id="cm"></div>
+  </div>
+
   <div class="panel">
     <h2>这是什么</h2>
     <p>电脑不在身边、身边只有两台手机的时候，标准 adb 就用不上了。这个 App 在自己身上实现了一遍 adb over USB 的协议：主机那台负责发指令，被救那台正常开 USB 调试、点一次「允许」，链路就通了。</p><p>不依赖电脑，不依赖 root，也不需要装任何额外驱动。</p>
@@ -144,5 +150,6 @@ li:last-child{margin-bottom:0}
 </div>
 
 <script>window.TouchiRate&&TouchiRate.mount(document.getElementById("rate"),"bridge");</script>
+<script>window.TouchiComments&&TouchiComments.mount(document.getElementById("cm"),"bridge");</script>
 </body>
 </html>

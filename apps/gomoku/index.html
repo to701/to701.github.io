@@ -93,6 +93,7 @@ li:last-child{margin-bottom:0}
 .mir a{color:#5a5a66;text-decoration:underline;text-underline-offset:2px}
 </style>
 <script src="../../assets/rate.js"></script>
+<script src="../../assets/comments.js"></script>
 <script>try{if(localStorage.getItem("touchi:theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
 </head>
 <body>
@@ -123,6 +124,11 @@ li:last-child{margin-bottom:0}
     <div id="rate"></div>
   </div>
 
+  <div class="panel" id="cm-panel">
+    <h2>评论</h2>
+    <div id="cm"></div>
+  </div>
+
   <div class="panel">
     <h2>这是什么</h2>
     <p>只留联网对战这一种玩法：一方创建房间拿到 5 位房号，另一方填同一个号进来，创建者执黑先手。规则判定全在服务端，回合错了、格子占了、局已经结束，都会被拒。</p><p>中途掉线不用慌，用同一个房号重新进来就回到原来的座位，棋盘还是走之前那盘。</p>
@@ -144,5 +150,6 @@ li:last-child{margin-bottom:0}
 </div>
 
 <script>window.TouchiRate&&TouchiRate.mount(document.getElementById("rate"),"gomoku");</script>
+<script>window.TouchiComments&&TouchiComments.mount(document.getElementById("cm"),"gomoku");</script>
 </body>
 </html>

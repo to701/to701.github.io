@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://fastly.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://zksvgqqohqmqnooivtaw.supabase.co; font-src 'self' data:; connect-src 'self' https://zksvgqqohqmqnooivtaw.supabase.co wss://zksvgqqohqmqnooivtaw.supabase.co https://api.github.com https://fastly.jsdelivr.net; script-src-attr 'none'; base-uri 'none'; form-action 'self'; object-src 'none'; frame-src 'none'"><meta name="referrer" content="no-referrer"><meta http-equiv="X-Content-Type-Options" content="nosniff"><script>/*shell*/(function(){if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){}try{document.documentElement.innerHTML=""}catch(x){}}})();</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>评论管理 · Touchi store</title>
+<style>
+:root{--bg:#fff;--line:#e2e2e8;--line-2:#efeff3;--text:#0b0b0f;--muted:#5f5f6a;--dim:#8e8e99;--tint:#f2f2f5;color-scheme:light}
+html[data-theme="dark"]{--bg:#0b0b0f;--line:#24242c;--line-2:#1a1a21;--text:#f2f2f5;--muted:#a6a6b2;--dim:#7c7c88;--tint:#16161c;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--bg);border-bottom:1px solid var(--line)}
+.bk{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:50%}
+.bk svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;line-height:1}
+.ttl{font-size:15px;font-weight:600}
+.wrap{max-width:700px;margin:0 auto;padding:18px 16px 40px}
+.seg{display:flex;gap:8px;margin:0 0 14px}
+.seg button{height:34px;padding:0 14px;border:1px solid var(--line);border-radius:5px;font-size:12.5px;color:var(--muted)}
+.seg button.on{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:600}
+.card{border:1px solid var(--line);border-radius:7px;padding:12px 13px;margin-bottom:11px}
+.card .hd{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:11.5px;color:var(--dim)}
+.card .hd b{color:var(--text);font-size:12.5px}
+.card .bd{margin:7px 0 9px;font-size:13.5px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+.card .ft{display:flex;gap:9px}
+.card .ft button{height:30px;padding:0 12px;border:1px solid var(--line);border-radius:4px;font-size:12px;color:var(--muted)}
+.card .ft button.warn{color:#a3242c;border-color:#e0c9cb}
+.card .ft button:active{background:var(--tint)}
+.empty{padding:40px 0;text-align:center;font-size:12.5px;color:var(--dim);line-height:1.8}
+.badge{font-size:10px;font-weight:600;color:#fff;background:#a3242c;border-radius:3px;padding:1px 5px}
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="bk" href="./account.html" aria-label="返回"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <span class="ttl">评论管理</span>
+</div>
+<div class="wrap">
+  <div class="seg" id="seg">
+    <button data-v="reports" class="on">被举报的</button>
+    <button data-v="all">全部评论</button>
+  </div>
+  <div id="box"><p class="empty">读取中…</p></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var SUPA = 'https://zksvgqqohqmqnooivtaw.supabase.co';
+  var SKEY = 'sb_publishable_EiMOp2ou6FzQ14LtQg5BoA_P1RWBkKo';
+  var REF = 'zksvgqqohqmqnooivtaw';
+  var box = document.getElementById('box');
+  var seg = document.getElementById('seg');
+  var view = 'reports';
+
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function session() {
+    try {
+      var raw = localStorage.getItem('sb-' + REF + '-auth-token');
+      if (!raw) return null;
+      if (raw.indexOf('base64-') === 0) raw = decodeURIComponent(escape(atob(raw.slice(7).replace(/-/g, '+').replace(/_/g, '/'))));
+      var o = JSON.parse(raw);
+      var s = o && (o.currentSession || o.session || o);
+      if (s && s.access_token) return s;
+    } catch (e) {}
+    return null;
+  }
+  function api(path, opt) {
+    opt = opt || {};
+    var h = { apikey: SKEY, Authorization: 'Bearer ' + (opt.token || SKEY) };
+    if (opt.headers) for (var k in opt.headers) h[k] = opt.headers[k];
+    opt.headers = h; opt.cache = 'no-store';
+    return fetch(SUPA + path, opt);
+  }
+
+  var s = session();
+  if (!s) { box.innerHTML = '<p class="empty">要管理员登录才能进。<br><a href="./account.html">去登录</a></p>'; return; }
+
+  api('/rest/v1/rpc/is_admin', {
+    method: 'POST', token: s.access_token, headers: { 'Content-Type': 'application/json' }, body: '{}'
+  }).then(function (r) { return r.ok ? r.json() : false; }).then(function (ok) {
+    if (ok !== true) { box.innerHTML = '<p class="empty">这个页面只有管理员能看。</p>'; return; }
+    load();
+    Array.prototype.forEach.call(seg.querySelectorAll('button'), function (b) {
+      b.addEventListener('click', function () {
+        seg.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+        view = b.getAttribute('data-v');
+        load();
+      });
+    });
+  }).catch(function () { box.innerHTML = '<p class="empty">读不到权限，刷新一下。</p>'; });
+
+  function load() {
+    box.innerHTML = '<p class="empty">读取中…</p>';
+    if (view === 'reports') {
+      api('/rest/v1/comment_reports?select=id,comment_id,created_at,reason,app_comments(id,body,app_key,status)'
+        + '&order=created_at.desc&limit=200', { token: s.access_token })
+        .then(function (r) { return r.ok ? r.json() : []; })
+        .then(function (list) {
+          if (!list.length) { box.innerHTML = '<p class="empty">暂时没人举报。</p>'; return; }
+          box.innerHTML = list.map(function (x) {
+            var c = x.app_comments || {};
+            return '<div class="card" data-cid="' + (c.id || '') + '">'
+              + '<div class="hd"><span class="badge">举报</span>' + esc(x.created_at ? String(x.created_at).slice(0, 16).replace('T', ' ') : '') + '</div>'
+              + '<div class="bd">' + esc(c.body || '（这条已经删了）') + '</div>'
+              + '<div class="ft">' + (c.id && c.status === 'ok'
+                ? '<button class="warn" data-act="hide">屏蔽这条</button>' : '<span class="hd">已处理</span>')
+              + '</div></div>';
+          }).join('');
+          bind();
+        }).catch(function () { box.innerHTML = '<p class="empty">读不到，稍后再试。</p>'; });
+    } else {
+      api('/rest/v1/comments_public?select=id,app_key,body,created_at,who&order=created_at.desc&limit=200')
+        .then(function (r) { return r.ok ? r.json() : []; })
+        .then(function (list) {
+          if (!list.length) { box.innerHTML = '<p class="empty">还没有评论。</p>'; return; }
+          box.innerHTML = list.map(function (c) {
+            return '<div class="card" data-cid="' + c.id + '">'
+              + '<div class="hd"><b>' + esc(c.who) + '</b><span>' + esc(String(c.created_at).slice(0, 16).replace('T', ' ')) + '</span></div>'
+              + '<div class="bd">' + esc(c.body) + '</div>'
+              + '<div class="ft"><button class="warn" data-act="hide">屏蔽这条</button></div></div>';
+          }).join('');
+          bind();
+        }).catch(function () { box.innerHTML = '<p class="empty">读不到，稍后再试。</p>'; });
+    }
+  }
+
+  function bind() {
+    Array.prototype.forEach.call(box.querySelectorAll('button[data-act="hide"]'), function (b) {
+      b.addEventListener('click', function () {
+        var card = b.closest('.card');
+        var id = card.getAttribute('data-cid');
+        if (!id) return;
+        b.disabled = true;
+        api('/rest/v1/app_comments?id=eq.' + id, {
+          method: 'PATCH', token: s.access_token,
+          headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+          body: JSON.stringify({ status: 'hidden' })
+        }).then(function (r) {
+          if (r.ok) { card.style.opacity = '.4'; b.textContent = '已屏蔽'; }
+          else { b.disabled = false; b.textContent = '没成功，重试'; }
+        }).catch(function () { b.disabled = false; b.textContent = '网络不通'; });
+      });
+    });
+  }
+})();
+</script>
+</body>
+</html>

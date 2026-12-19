@@ -93,6 +93,7 @@ li:last-child{margin-bottom:0}
 .mir a{color:#5a5a66;text-decoration:underline;text-underline-offset:2px}
 </style>
 <script src="../../assets/rate.js"></script>
+<script src="../../assets/comments.js"></script>
 <script>try{if(localStorage.getItem("touchi:theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
 </head>
 <body>
@@ -123,6 +124,11 @@ li:last-child{margin-bottom:0}
     <div id="rate"></div>
   </div>
 
+  <div class="panel" id="cm-panel">
+    <h2>评论</h2>
+    <div id="cm"></div>
+  </div>
+
   <div class="panel">
     <h2>这是什么</h2>
     <p>一个靠无障碍服务干活的自动化小工具：你自己指定点哪里、隔多久点一次，它照着节奏替你点，专门用来应付每天都要重复点的那几下。</p><p>屏幕一关它就停，不会在后台偷偷动你的界面。</p>
@@ -144,5 +150,6 @@ li:last-child{margin-bottom:0}
 </div>
 
 <script>window.TouchiRate&&TouchiRate.mount(document.getElementById("rate"),"autospark");</script>
+<script>window.TouchiComments&&TouchiComments.mount(document.getElementById("cm"),"autospark");</script>
 </body>
 </html>
