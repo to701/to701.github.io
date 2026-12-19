@@ -287,6 +287,7 @@ button{font:inherit}
     var kw = (q.value || '').trim().toLowerCase();
     var n = 0;
     Array.prototype.forEach.call(rows(), function (r) {
+      if (r.getAttribute('data-merged') === '1') { r.style.display = 'none'; return; }
       var okCat = (cat === 'all' || r.getAttribute('data-cat') === cat);
       var okKw = !kw || r._kw.indexOf(kw) >= 0;
       var show = okCat && okKw;
@@ -388,35 +389,74 @@ button{font:inherit}
       + '<p class="meta"><span class="fmt">APK</span>' + meta.map(esc).join(' · ') + '</p>'
       + (a.description ? '<p class="desc">' + esc(a.description) + '</p>' : '')
       + '</div>'
-      + '<div class="act"><a class="get" href="' + esc(dl || '#') + '" rel="noopener">获取</a></div>';
+      + (dl ? '<div class="act"><a class="get" href="' + esc(dl) + '" rel="noopener">获取</a></div>'
+            : '<div class="act"><span class="get off">整理中</span></div>');
+    var img = el.querySelector('img');
+    if (img) img.addEventListener('error', function () {
+      var ico = el.querySelector('.ico');
+      if (ico) ico.innerHTML = '<span class="ph">' + esc((a.name || '?').trim().slice(0, 1)) + '</span>';
+    });
     return el;
   }
 
   var url = SUPA + '/rest/v1/apps?select=name,version,package_name,description,apk_url,apk_size,icon_url,created_at'
-    + '&status=eq.approved&order=created_at.desc&limit=60';
-  fetch(url, { cache: 'no-store', headers: { apikey: SKEY, Authorization: 'Bearer ' + SKEY } })
-    .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (list) {
-      if (!list || !list.length) return;
-      var seen = {};
-      Array.prototype.forEach.call(document.querySelectorAll('#list .row:not(.dyn) h2'), function (h2) {
-        seen[h2.textContent.trim()] = 1;
-      });
-      var box = document.getElementById('list');
-      var added = 0;
-      list.forEach(function (a) {
-        if (!a.apk_url) return;
-        var nm = (a.name || '').trim();
-        if (seen[nm]) return;
-        seen[nm] = 1;
-        var el = card(a);
-        bind(el);
-        box.insertBefore(el, box.firstElementChild);
-        added++;
-      });
-      if (added) apply();
-    })
-    .catch(function () {});
+    + '&status=eq.approved&order=created_at.desc&limit=200';
+  var CACHE = 'touchi.apps.cache.v1';
+
+  function readCache() {
+    try { var v = JSON.parse(localStorage.getItem(CACHE) || 'null'); return (v && v.length) ? v : null; }
+    catch (e) { return null; }
+  }
+
+  function pull(n) {
+    n = n || 0;
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, 9000) : 0;
+    var opt = { cache: 'no-store', headers: { apikey: SKEY, Authorization: 'Bearer ' + SKEY } };
+    if (ctl) opt.signal = ctl.signal;
+    return fetch(url, opt).then(function (r) {
+      if (timer) clearTimeout(timer);
+      if (!r.ok) throw new Error('http ' + r.status);
+      return r.json();
+    }).catch(function (e) {
+      if (timer) clearTimeout(timer);
+      if (n < 2) return new Promise(function (res) { setTimeout(res, 900 * (n + 1)); }).then(function () { return pull(n + 1); });
+      throw e;
+    });
+  }
+
+  function paintList(list) {
+    if (!list || !list.length) return;
+    var box = document.getElementById('list');
+    var statics = {};
+    Array.prototype.forEach.call(box.querySelectorAll('.row:not(.dyn)'), function (r) {
+      var h2 = r.querySelector('h2');
+      if (h2) statics[h2.textContent.trim()] = r;
+    });
+    var frag = document.createDocumentFragment();
+    list.forEach(function (a) {
+      var nm = (a.name || '').trim();
+      if (!nm) return;
+      var twin = statics[nm];
+      if (twin && twin.getAttribute('data-merged') !== '1') {
+        twin.setAttribute('data-merged', '1');
+        twin.style.display = 'none';
+      }
+      var el = card(a);
+      bind(el);
+      frag.appendChild(el);
+    });
+    box.insertBefore(frag, box.firstElementChild);
+    apply();
+  }
+
+  pull().then(function (list) {
+    if (!list || !list.length) throw new Error('empty');
+    try { localStorage.setItem(CACHE, JSON.stringify(list)); } catch (e) {}
+    paintList(list);
+  }).catch(function () {
+    paintList(readCache());
+  });
 })();
 </script>
 
