@@ -195,8 +195,23 @@ html[data-theme="dark"] .top{border-bottom-color:#2b2b34}
 
   var sbp = null;
   function sb() {
-    if (!sbp) sbp = import('https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2/+esm')
-      .then(function (m) { return m.createClient(SUPA, SKEY); });
+    if (!sbp) {
+      var srcs = [
+        'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm',
+        'https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2/+esm',
+        'https://unpkg.com/@supabase/supabase-js@2/+esm',
+        'https://esm.sh/@supabase/supabase-js@2'
+      ];
+      sbp = (async function () {
+        for (var i = 0; i < srcs.length; i++) {
+          try {
+            var m = await import(srcs[i]);
+            return m.createClient(SUPA, SKEY);
+          } catch (e) { console.warn('加载失败', srcs[i]); }
+        }
+        throw new Error('网络库加载不出来');
+      })();
+    }
     return sbp;
   }
 
@@ -545,8 +560,8 @@ html[data-theme="dark"] .top{border-bottom-color:#2b2b34}
         var q = new URLSearchParams(location.search);
         if (q.get('mode') === 'signin') { pending.mode = 'signin'; paintForm(); }
       }
-    }).catch(function () {
-      main.innerHTML = '<p class="msg bad">读不到登录状态，刷新一下试试。</p>';
+    }).catch(function (e) {
+      main.innerHTML = '<p class="msg bad">读不到登录状态：' + esc(String((e && e.message) || '网络不通')) + '。刷新一下，或者检查网络后再试。</p>';
     });
   }
   boot();

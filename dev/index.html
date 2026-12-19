@@ -551,7 +551,27 @@ footer{max-width:860px; margin:0 auto; padding:0 20px 60px; color:var(--dim); fo
 
 </script>
 <script type="module">
-import { createClient } from 'https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+/* 网络库多源加载：任何一个 CDN 不通都能自动换下一个，避免整页脚本挂掉 */
+async function loadSDK() {
+  const srcs = [
+    'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm',
+    'https://fastly.jsdelivr.net/npm/@supabase/supabase-js@2/+esm',
+    'https://unpkg.com/@supabase/supabase-js@2/+esm',
+    'https://esm.sh/@supabase/supabase-js@2'
+  ];
+  for (const u of srcs) {
+    try { return await import(u); } catch (e) { console.warn('加载失败', u); }
+  }
+  throw new Error('网络库加载不出来，检查网络后刷新重试。');
+}
+let createClient;
+try {
+  ({ createClient } = await loadSDK());
+} catch (e) {
+  document.body.insertAdjacentHTML('afterbegin',
+    '<p style="margin:16px;padding:12px;border:1px solid #e5e5ea;border-radius:12px;font-size:14px;color:#b00">网络库加载不出来，检查一下网络，然后刷新重试。</p>');
+  throw e;
+}
 
 /* ============================================================
    连接信息：此文件由配置内嵌生成，请勿手动修改
@@ -599,7 +619,7 @@ const HOUR_MS = 3600000;
 
 const CN = (m) => {
   const s = String(m || '');
-  if (/Invalid login credentials/i.test(s)) return '邮箱或密码不对。';
+  if (/Invalid login credentials/i.test(s)) return '邮箱或密码不对。如果这个账号从没设过密码，点下面「忘记密码，用验证码登录」进来后设一个。';
   if (/User already registered/i.test(s)) return '这个邮箱已经注册过了，切到「登录」。';
   if (/Password should be at least/i.test(s)) return '密码至少 6 位。';
   if (/invalid format/i.test(s)) return '邮箱格式不对。';
@@ -635,9 +655,14 @@ const day = (iso) => { if (!iso) return ''; const d = new Date(iso); return d.ge
 boot();
 
 async function boot() {
-  const { data } = await sb.auth.getSession();
-  S.session = data.session || null;
-  if (S.session) await loadProfile();
+  try {
+    const { data } = await sb.auth.getSession();
+    S.session = data.session || null;
+    if (S.session) await loadProfile();
+  } catch (e) {
+    S.session = null;
+    console.warn('会话读取失败：', e && e.message);
+  }
   render();
 
   sb.auth.onAuthStateChange((_evt, sess) => {
@@ -797,9 +822,14 @@ async function sendCode(email, btn, msgEl) {
 
 async function afterLogin(session, tip) {
   S.session = session;
-  await loadProfile();
-  S.tab = S.profile?.is_admin ? 'review' : 'up';
-  await refreshAll();
+  try {
+    await loadProfile();
+    S.tab = S.profile?.is_admin ? 'review' : 'up';
+    await refreshAll();
+  } catch (e) {
+    console.warn('登录后读取数据失败：', e && e.message);
+    S.profile = S.profile || { is_admin: false, email: session.user.email };
+  }
   render();
   if (tip) toast(tip);
 }
