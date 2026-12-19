@@ -580,7 +580,9 @@ html[data-theme="dark"] .row,html[data-theme="dark"] .foot,html[data-theme="dark
     if (av === '★') av = '';
     if (av === '★') { av = ''; try { delete pp.av; localStorage.setItem('touchi:profile:' + SS.user.id, JSON.stringify(pp)); } catch (e) {} }
   }
-  if (/^data:image\//.test(av)) {
+  if (!SS) {
+    avBtn.style.display = 'none';
+  } else if (/^data:image\//.test(av)) {
     avBtn.innerHTML = '<img src="' + av + '" alt="">';
   } else if (av) {
     avBtn.innerHTML = '<span class="ava emo">' + av + '</span>';
