@@ -81,6 +81,8 @@ html[data-theme="dark"] .msg.bad{color:#ff8b80}
 
 .item{display:flex;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid var(--line-2);font-size:13.5px}
 .item:last-child{border-bottom:0}
+a.item{color:inherit;text-decoration:none}
+a.item:active{opacity:.6}
 .item .ico{flex:none;width:22px;text-align:center;font-size:14px}
 .item .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item .sub{font-size:11.5px;color:var(--dim)}
@@ -386,20 +388,20 @@ html[data-theme="dark"] .top{border-bottom-color:#2b2b34}
     var list = dlList();
     var dlHtml = list.length
       ? list.map(function (x) {
-          return '<div class="item"><span class="ico">↓</span><span class="nm">' + esc(x.name || x.key) + '</span>'
-            + '<span class="sub">' + esc(x.t || '') + '</span></div>';
+          var inner = '<span class="ico">↓</span><span class="nm">' + esc(x.name || x.key) + '</span>'
+            + '<span class="sub">' + esc(x.t || '') + '</span>';
+          return x.url
+            ? '<a class="item" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + inner + '</a>'
+            : '<div class="item">' + inner + '</div>';
         }).join('')
-      : '<p class="dl-empty">还没有下载记录。回商店点一次「获取」，这里就会记下来。</p>';
+      : '<p class="dl-empty">还没有下载记录。回商店点「获取」，下载成功一次就记一条。</p>';
 
     main.innerHTML =
       '<div class="prof">'
       + avHTML(p.av)
       + '<div class="pinfo"><h1>' + esc(name) + '</h1><p>' + esc(u.email || '') + '</p></div>'
       + '</div>'
-      + '<div class="sec"><h2>下载过的应用</h2>' + dlHtml + '</div>'
-      + '<div class="sec"><h2>账号</h2>'
-      + '<div class="item"><span class="ico">⚙</span><span class="nm">设置</span><span class="sub">点右上角 ⋯</span></div>'
-      + '</div>';
+      + '<div class="sec"><h2>下载管理</h2>' + dlHtml + '</div>';
 
     document.getElementById('v-name').textContent = name;
   }

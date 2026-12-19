@@ -36,7 +36,8 @@
       + 'border-radius:3px;padding:1px 5px;letter-spacing:.02em}',
     '.cm-top time{font-size:10.5px;color:var(--dim,#8e8e99)}',
     '.cm-body{margin:5px 0 0;font-size:13.5px;line-height:1.75;white-space:pre-wrap;word-break:break-word}',
-    '.cm-acts{display:flex;gap:14px;margin-top:6px}',
+    '.cm-acts{display:flex;gap:14px;margin-top:6px;align-items:baseline}',
+    '.cm-dev{margin-left:auto;font-size:11px;color:var(--dim,#8e8e99);white-space:nowrap;letter-spacing:0;font-variant-numeric:tabular-nums}',
     '.cm-acts button{border:0;background:none;padding:0;font-size:11.5px;color:var(--dim,#8e8e99);cursor:pointer}',
     '.cm-item.cm-sub{margin-left:38px}',
     '.cm-at{font-size:11px;color:var(--dim,#8e8e99)}',
@@ -117,7 +118,32 @@
     if (!el || !key) return;
     addCSS();
 
-    var st = { list: [], replyTo: null, busy: false, admin: false, dead: false };
+    var st = { list: [], replyTo: null, busy: false, admin: false, dead: false, hasDev: true };
+
+    function pad2(n) { return (n < 10 ? '0' : '') + n; }
+    function fmtTime(iso) {
+      var d = new Date(iso);
+      if (isNaN(d.getTime())) return '';
+      var diff = Date.now() - d.getTime();
+      if (diff >= 0 && diff < 86400000) return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+      return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
+    }
+    function devName() {
+      var ua = navigator.userAgent || '';
+      var m = ua.match(/Android\s+[\d.]+;\s*([^;)]+?)(?:\s+Build|\s*\))/i);
+      if (m) {
+        var v = m[1].replace(/\s*wv$/, '').trim();
+        if (v && !/^K$/i.test(v)) return v;
+      }
+      if (/iPhone/.test(ua)) return 'iPhone';
+      if (/iPad/.test(ua)) return 'iPad';
+      if (/Windows NT 10/.test(ua)) return 'Windows';
+      if (/Windows NT/.test(ua)) return 'Windows';
+      if (/Mac OS X|Macintosh/.test(ua)) return 'Mac';
+      if (/Linux/.test(ua)) return 'Linux';
+      if (/HarmonyOS/.test(ua)) return 'HarmonyOS';
+      return '';
+    }
     el.innerHTML = '<div class="cm"><p class="cm-empty">读取评论…</p></div>';
 
     // 管理员身份（决定是否显示删帖）
@@ -133,15 +159,17 @@
 
     function load() {
       var s0 = session();
-      api('/rest/v1/comments_public?select=id,parent_id,body,created_at,who,is_owner,is_mine'
+      var sel = 'id,parent_id,body,created_at,who,is_owner,is_mine' + (st.hasDev ? ',device' : '');
+      api('/rest/v1/comments_public?select=' + sel
         + '&app_key=eq.' + encodeURIComponent(key) + '&order=created_at.asc&limit=300',
         s0 ? { token: s0.access_token } : undefined)
         .then(function (r) {
-          if (r.status === 404 || r.status === 400) { st.dead = true; return []; }
+          if (r.status === 400 && st.hasDev) { st.hasDev = false; return load(); }
+          if (r.status === 404) { st.dead = true; return null; }
           if (!r.ok) throw new Error('http ' + r.status);
           return r.json();
         })
-        .then(function (list) { st.list = list || []; draw(); })
+        .then(function (list) { if (list === null) { draw(); return; } st.list = list || []; draw(); })
         .catch(function () { st.dead = true; draw(); });
     }
 
@@ -205,11 +233,12 @@
         + '<div class="cm-top"><b>' + esc(c.who || '匿名') + '</b>'
         + (parentWho ? '<span class="cm-at">回复 ' + esc(parentWho) + '</span>' : '')
         + (c.is_owner ? '<i>上传者</i>' : '')
-        + '<time>' + esc(ago(c.created_at)) + '</time></div>'
+        + '</div>'
         + '<p class="cm-body">' + esc(c.body) + '</p>'
         + '<div class="cm-acts">'
         + '<button type="button" data-act="reply">回复</button>'
         + '<button type="button" data-act="more">⋯</button>'
+        + '<span class="cm-dev">' + esc([(c.device || '').trim(), fmtTime(c.created_at)].filter(Boolean).join(' · ')) + '</span>'
         + '</div></div></div>';
     }
 
@@ -334,14 +363,22 @@
       var btn = document.getElementById('cm-send');
       if (btn) btn.disabled = true;
 
-      api('/rest/v1/app_comments', {
-        method: 'POST', token: s.access_token,
-        headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-        body: JSON.stringify({
+      function send(withDev) {
+        var payload = {
           app_key: key, user_id: s.user.id, body: body,
           parent_id: st.replyTo ? st.replyTo.id : null
-        })
-      }).then(function (r) {
+        };
+        if (withDev) payload.device = devName();
+        return api('/rest/v1/app_comments', {
+          method: 'POST', token: s.access_token,
+          headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+          body: JSON.stringify(payload)
+        }).then(function (r) {
+          if (r.status === 400 && withDev) return send(false);
+          return r;
+        });
+      }
+      send(st.hasDev).then(function (r) {
         st.busy = false;
         if (btn) btn.disabled = false;
         if (r.ok) { st.replyTo = null; load(); return; }

@@ -15,7 +15,7 @@
     '.tr-empty{font-size:12.5px;color:#8e8e99}',
     '.tr-stars{display:inline-flex;gap:5px;font-size:25px;line-height:1;color:#d2d2da;touch-action:manipulation}',
     '.tr-stars span{transition:color .12s,transform .12s;-webkit-tap-highlight-color:transparent;cursor:pointer;user-select:none}',
-    '.tr-stars span.on{color:#0b0b0f}',
+    '.tr-stars span.on{color:#f5a623}',
     '.tr-stars[data-mode="done"] span,.tr-stars[data-mode="login"] span{cursor:default}',
     '.tr-stars[data-mode="rate"] span:active{transform:scale(.9)}',
     '.tr-note{margin:8px 0 0;font-size:11.5px;color:#8e8e99;line-height:1.65}',
