@@ -38,6 +38,8 @@
     '.cm-body{margin:5px 0 0;font-size:13.5px;line-height:1.75;white-space:pre-wrap;word-break:break-word}',
     '.cm-acts{display:flex;gap:14px;margin-top:6px}',
     '.cm-acts button{border:0;background:none;padding:0;font-size:11.5px;color:var(--dim,#8e8e99);cursor:pointer}',
+    '.cm-item.cm-sub{margin-left:38px}',
+    '.cm-at{font-size:11px;color:var(--dim,#8e8e99)}',
     '.cm-acts button:active{color:var(--text,#0b0b0f)}',
     '.cm-kids{margin-top:12px;padding-left:12px;border-left:1px solid var(--line-2,#efeff3)}',
     '.cm-kids .cm-item{border-top:1px solid var(--line-2,#efeff3);padding:11px 0}',
@@ -152,6 +154,9 @@
         (kids[c.parent_id] = kids[c.parent_id] || []).push(c);
       });
 
+      st.mineTops = list.filter(function (c) { return c.is_mine && !c.parent_id; }).length;
+      st.mineKids = list.filter(function (c) { return c.is_mine && c.parent_id; }).length;
+
       var h = '<div class="cm">';
       h += '<div class="cm-hd"><b>评论</b><span>' + list.length + ' 条</span></div>';
 
@@ -168,7 +173,7 @@
           + '"></textarea>'
           + '<div class="cm-rep' + (st.replyTo ? ' on' : '') + '">正在回复 <b>' + esc(st.replyTo ? st.replyTo.who : '') + '</b>'
           + '<button type="button" id="cm-cancel">取消</button></div>'
-          + '<div class="bar"><span class="cnt" id="cm-cnt">0/500</span>'
+          + '<div class="bar"><span class="cnt" id="cm-cnt">0/500 · ' + quota() + '</span>'
           + '<button class="send" id="cm-send" type="button">发布</button></div></div>';
       } else {
         h += '<p class="cm-tip">评论要登录。<a href="/account.html?mode=signup">注册或登录</a>，名字会脱敏显示。</p>';
@@ -180,12 +185,7 @@
       } else {
         tops.forEach(function (c) {
           h += itemHtml(c);
-          var ks = kids[c.id] || [];
-          if (ks.length) {
-            h += '<div class="cm-kids">';
-            ks.forEach(function (k) { h += itemHtml(k); });
-            h += '</div>';
-          }
+          (kids[c.id] || []).forEach(function (k) { h += itemHtml(k, c.who); });
         });
       }
       h += '</div>';
@@ -193,11 +193,16 @@
       bind();
     }
 
-    function itemHtml(c) {
-      return '<div class="cm-item" data-id="' + c.id + '" data-mine="' + (c.is_mine ? '1' : '0') + '">'
+    function quota() {
+      return st.replyTo ? '回复 ' + (st.mineKids || 0) + '/10' : '评论 ' + (st.mineTops || 0) + '/5';
+    }
+
+    function itemHtml(c, parentWho) {
+      return '<div class="cm-item' + (c.parent_id ? ' cm-sub' : '') + '" data-id="' + c.id + '" data-mine="' + (c.is_mine ? '1' : '0') + '">'
         + '<span class="cm-ava">' + esc((c.who || '匿').slice(0, 1)) + '</span>'
         + '<div class="cm-main">'
         + '<div class="cm-top"><b>' + esc(c.who || '匿名') + '</b>'
+        + (parentWho ? '<span class="cm-at">回复 ' + esc(parentWho) + '</span>' : '')
         + (c.is_owner ? '<i>上传者</i>' : '')
         + '<time>' + esc(ago(c.created_at)) + '</time></div>'
         + '<p class="cm-body">' + esc(c.body) + '</p>'
@@ -212,7 +217,7 @@
       if (ta) {
         ta.addEventListener('input', function () {
           var c = document.getElementById('cm-cnt');
-          if (c) c.textContent = ta.value.length + '/500';
+          if (c) c.textContent = ta.value.length + '/500 · ' + quota();
         });
       }
       var send = document.getElementById('cm-send');
@@ -246,15 +251,15 @@
       if (old) old.parentNode.removeChild(old);
       var box = document.createElement('div');
       box.className = 'cm-menu';
-      box.innerHTML = '<button type="button" data-m="block">屏蔽这条</button>'
+      box.innerHTML = '<button type="button" data-m="block">' + (mine ? '删除（只删我这边）' : '屏蔽这条') + '</button>'
         + '<button type="button" data-m="report">举报</button>'
-        + ((mine || st.admin) ? '<button type="button" class="warn" data-m="del">' + (mine ? '删除' : '删帖') + '</button>' : '')
-        + (st.admin ? '<button type="button" class="warn" data-m="hard">彻底删除</button>' : '');
+        + (st.admin ? '<button type="button" class="warn" data-m="del">删帖（所有人）</button>'
+                    + '<button type="button" class="warn" data-m="hard">彻底删除</button>' : '');
       it.querySelector('.cm-main').appendChild(box);
       Array.prototype.forEach.call(box.querySelectorAll('button'), function (b) {
         b.addEventListener('click', function () {
           var m = b.getAttribute('data-m');
-          if (m === 'block') { block(id); draw(); }
+          if (m === 'block') { block(id); draw(); if (mine) alertBox('已从你这边去掉，别人看到的还在原位。'); }
           if (m === 'report') report(id);
           if (m === 'del') del(id, false);
           if (m === 'hard') del(id, true);
@@ -310,6 +315,8 @@
       var ta = document.getElementById('cm-in');
       var body = (ta.value || '').trim();
       if (body.length < 1) { alertBox('写点什么再发。'); return; }
+      if (st.replyTo && st.mineKids >= 10) { alertBox('你的回复已经满 10 条了，不能再发。'); return; }
+      if (!st.replyTo && st.mineTops >= 5) { alertBox('你在这个应用已经发了 5 条评论，到上限了。'); return; }
       if (st.busy) return;
       st.busy = true;
       var btn = document.getElementById('cm-send');
