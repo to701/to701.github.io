@@ -558,6 +558,8 @@ if (!createClient) {
     '<p style="margin:16px;padding:12px;border:1px solid #e5e5ea;border-radius:12px;font-size:14px;color:#b00">页面组件没加载出来，刷新重试；还不行就检查网络。</p>');
   throw new Error('SDK 未加载');
 }
+const SUPA_URL = 'https://zksvgqqohqmqnooivtaw.supabase.co';
+const SUPA_KEY = 'sb_publishable_EiMOp2ou6FzQ14LtQg5BoA_P1RWBkKo';
 const sb = createClient(SUPA_URL, SUPA_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
