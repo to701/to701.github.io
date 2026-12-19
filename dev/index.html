@@ -573,7 +573,7 @@ const S = {
   file: null,
   busy: false,
   registering: false,   // 注册流程中：验证码通过后先别切到应用视图，等设完账号名密码
-  mine: [], queue: [], live: [], owners: {},
+  mine: [], queue: [], live: [], owners: {}, pinned: {},
   mode2: 'new', target: null, myLive: [], targets: {}
 };
 
@@ -1335,6 +1335,11 @@ async function loadLive() {
     .order('updated_at', { ascending: false });
   S.live = error ? [] : (data || []);
   if (error) console.warn('已上架读取失败：', error.message);
+  S.pinned = {};
+  try {
+    const { data: fl } = await sb.from('app_flags').select('app_key,pinned').eq('pinned', true);
+    (fl || []).forEach(function (x) { S.pinned[x.app_key] = 1; });
+  } catch (e) {}
   Object.assign(S.owners, await loadOwners(S.live.map(a => a.owner_id)));
   $('ln').textContent = S.live.length ? '（' + S.live.length + '）' : '';
   $('live').innerHTML = S.live.length ? S.live.map(rowLive).join('')
@@ -1429,6 +1434,7 @@ function rowLive(a) {
     <div class="acts">
       <a class="btn sm out" href="${dlUrl(a)}" target="_blank" rel="noopener">下载</a>
       ${mailTo(a) ? '<a class="btn sm out" href="' + notifyHref(a, 'live') + '">发邮件</a>' : ''}
+      <button class="btn sm out" data-pin="${a.id}">${S.pinned && S.pinned[a.id] ? '取消置顶' : '置顶'}</button>
       <button class="btn sm out" data-off="${a.id}">下架</button>
     </div>
   </article>`;
@@ -1508,6 +1514,18 @@ document.addEventListener('click', async (e) => {
   const ok = e.target.closest('[data-ok]');
   const no = e.target.closest('[data-no]');
   const off = e.target.closest('[data-off]');
+  const pin = e.target.closest('[data-pin]');
+  if (pin) {
+    const pid = pin.dataset.pin;
+    const on = !(S.pinned && S.pinned[pid]);
+    try {
+      const { error } = await sb.from('app_flags').upsert({ app_key: pid, pinned: on, updated_at: new Date().toISOString() });
+      if (error) throw error;
+      toast(on ? '已置顶，商店首页会排到最前' : '已取消置顶');
+      await loadLive();
+    } catch (err) { toast('没改成：' + (err.message || '检查一下权限')); }
+    return;
+  }
   if (!ok && !no && !off) return;
   if (S.busy) return;
   const id = (ok || no || off).dataset.ok || (ok || no || off).dataset.no || (ok || no || off).dataset.off;

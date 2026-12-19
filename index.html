@@ -37,8 +37,8 @@ button{font:inherit}
   padding:13px 18px;background:var(--bg);border-bottom:1px solid var(--line);
 }
 .top-in{max-width:980px;margin:0 auto;display:flex;align-items:center;gap:12px;width:100%}
-.logo{font-size:13.5px;font-weight:700;letter-spacing:-.005em}
-.top .brand{margin-left:auto;font-size:12.5px;color:var(--dim);letter-spacing:.01em}
+.logo{font-size:13.5px;font-weight:700;letter-spacing:-.005em;margin-right:auto}
+.top .brand{font-size:12.5px;color:var(--dim);letter-spacing:.01em;margin-right:10px}
 .top .avatar{margin-left:10px;width:32px;height:32px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--tint);display:flex;align-items:center;justify-content:center;padding:0;overflow:hidden;cursor:pointer}
 .top .avatar svg{width:19px;height:19px;fill:var(--dim)}
 .top .avatar .ava{width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:var(--text);color:var(--bg);font-size:15px;line-height:1}
@@ -123,10 +123,9 @@ html[data-theme="dark"] .row,html[data-theme="dark"] .foot,html[data-theme="dark
 /* 置顶图钉：灰色，压在图标左上角 */
 .row[data-pin="1"] .ico{position:relative}
 .row[data-pin="1"] .ico::after{
-  content:"";position:absolute;left:-7px;top:-7px;width:23px;height:23px;border-radius:50%;
-  background:#7d7d88 url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'%3E%3Cpath d='M16 12V4h1V2H7v2h1v8l-2 2v2h5v6h2v-6h5v-2l-2-2z'/%3E%3C/svg%3E") center/13px 13px no-repeat;
-  border:2px solid var(--bg);box-sizing:content-box;
-  box-shadow:0 1px 3px rgba(0,0,0,.18);
+  content:"";position:absolute;left:-4px;top:-4px;width:17px;height:17px;
+  background:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23111'%3E%3Cpath d='M16 12V4h1V2H7v2h1v8l-2 2v2h5v6h2v-6h5v-2l-2-2z'/%3E%3C/svg%3E") center/17px 17px no-repeat;
+  filter:drop-shadow(0 0 1.2px rgba(255,255,255,.95)) drop-shadow(0 1px 1px rgba(0,0,0,.28));
 }
 .more{margin:6px 0 0;font-size:11.5px;color:var(--dim)}
 .act{flex:none;display:flex;align-items:center;align-self:center}
@@ -302,20 +301,36 @@ html[data-theme="dark"] .row,html[data-theme="dark"] .foot,html[data-theme="dark
   }
   Array.prototype.forEach.call(rows(), bind);
 
-  function apply() {
+  var PAGE = 15, shownLimit = PAGE;
+  function apply(reset) {
+    if (reset) shownLimit = PAGE;
     var kw = (q.value || '').trim().toLowerCase();
-    var n = 0;
+    var hit = 0, n = 0;
     Array.prototype.forEach.call(rows(), function (r) {
       if (r.getAttribute('data-merged') === '1') { r.style.display = 'none'; return; }
       var okCat = (cat === 'all' || r.getAttribute('data-cat') === cat);
       var okKw = !kw || r._kw.indexOf(kw) >= 0;
-      var show = okCat && okKw;
-      r.style.display = show ? '' : 'none';
-      if (show) n++;
+      if (okCat && okKw) {
+        hit++;
+        var inPage = hit <= shownLimit;
+        r.style.display = inPage ? '' : 'none';
+        if (inPage) n++;
+      } else {
+        r.style.display = 'none';
+      }
     });
-    empty.classList.toggle('on', n === 0);
+    empty.classList.toggle('on', hit === 0);
     clr.classList.toggle('on', !!kw);
+    if (hit > shownLimit) shownLimit = shownLimit; // 保持
   }
+
+  // 滑到底自动补下一页
+  window.addEventListener('scroll', function () {
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 480) {
+      shownLimit += PAGE;
+      apply(false);
+    }
+  }, { passive: true });
 
   function fmt(n) {
     if (n >= 10000) return (n / 10000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '') + ' 万';
@@ -365,13 +380,13 @@ html[data-theme="dark"] .row,html[data-theme="dark"] .foot,html[data-theme="dark
       e.preventDefault();
       Array.prototype.forEach.call(chips, function (x) { x.classList.toggle('on', x === b); });
       cat = b.getAttribute('data-cat');
-      apply();
+      apply(true);
     });
   });
 
-  q.addEventListener('input', apply);
+  q.addEventListener('input', function () { apply(true); });
   q.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); q.blur(); } });
-  clr.addEventListener('click', function () { q.value = ''; apply(); q.focus(); });
+  clr.addEventListener('click', function () { q.value = ''; apply(true); q.focus(); });
 
   /* 已上架的应用：从库里读 approved，插到列表最前面 */
   var SUPA = 'https://zksvgqqohqmqnooivtaw.supabase.co';
@@ -397,6 +412,7 @@ html[data-theme="dark"] .row,html[data-theme="dark"] .foot,html[data-theme="dark
     }
     el.setAttribute('data-dl', dl);
     if (a.id) el.setAttribute('data-href', 'app.html?id=' + encodeURIComponent(a.id));
+    if (a.id) el.setAttribute('data-app', a.id);
     if (a.package_name === 'com.touchi.cleaner') el.setAttribute('data-pin', '1');
     var ico = a.icon_url
       ? '<img src="' + esc(a.icon_url) + '" alt="" width="108" height="108" loading="lazy" decoding="async">'
@@ -424,7 +440,7 @@ html[data-theme="dark"] .row,html[data-theme="dark"] .foot,html[data-theme="dark
 
   var url = SUPA + '/rest/v1/apps?select=id,name,version,package_name,description,apk_url,apk_size,icon_url,created_at'
     + '&status=eq.approved&order=created_at.desc&limit=200';
-  var CACHE = 'touchi.apps.cache.v1';
+  var CACHE = 'touchi.apps.cache.v2';
 
   function readCache() {
     try { var v = JSON.parse(localStorage.getItem(CACHE) || 'null'); return (v && v.length) ? v : null; }
@@ -476,9 +492,35 @@ html[data-theme="dark"] .row,html[data-theme="dark"] .foot,html[data-theme="dark
       frag.appendChild(el);
     });
     box.insertBefore(frag, box.firstElementChild);
-    apply();
+    apply(true);
     paintRatings();
+    applyPins();
   }
+
+  /* 置顶：开发者中心里点图钉写入 app_flags，这里读回来排序 */
+  var PINNED = {};
+  function applyPins() {
+    var box = document.getElementById('list');
+    if (!box) return;
+    var kids = Array.prototype.slice.call(box.children);
+    kids.forEach(function (el) {
+      var id = el.getAttribute('data-app');
+      if (el.getAttribute('data-pin') === '1') return;
+      if (id && PINNED[id]) el.setAttribute('data-pin', '1');
+      else el.removeAttribute('data-pin');
+    });
+    var pin = kids.filter(function (el) { return el.getAttribute('data-pin') === '1'; });
+    var rest = kids.filter(function (el) { return el.getAttribute('data-pin') !== '1'; });
+    if (pin.length) pin.concat(rest).forEach(function (el) { box.appendChild(el); });
+    apply(true);
+  }
+  fetch(SUPA + '/rest/v1/app_flags?select=app_key,pinned&pinned=eq.true', {
+    cache: 'no-store', headers: { apikey: SKEY, Authorization: 'Bearer ' + SKEY }
+  }).then(function (r) { return r.ok ? r.json() : []; })
+    .then(function (list) {
+      (list || []).forEach(function (x) { PINNED[x.app_key] = 1; });
+      applyPins();
+    }).catch(function () {});
 
   /* 评分：一次拉全部汇总，挂到每行 meta 后面 */
   var RATE = {};
