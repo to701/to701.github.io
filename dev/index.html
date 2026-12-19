@@ -1442,7 +1442,7 @@ function rowLive(a) {
   </article>`;
 }
 
-/* ---------- 审核通知邮件：走 QQ 邮箱直发（Supabase 函数） ---------- */
+/* ---------- 审核通知邮件：走官方邮箱直发（Supabase 函数） ---------- */
 const NOTIFY = SUPA_URL + '/functions/v1/notify';
 async function sendNotice(row, kind, note) {
   const to = mailTo(row);
@@ -1551,7 +1551,7 @@ async function doPass(withMail) {
       }
     }
     closePass();
-    toast(withMail && sent ? '已通过，通知已从 QQ 邮箱发出' : (sent ? '已通过并通知' : '已通过，商店里会看到它'));
+    toast(withMail && sent ? '已通过，通知已发出' : (sent ? '已通过并通知' : '已通过，商店里会看到它'));
     await refreshAll();
     render();
   } catch (err) {
@@ -1618,7 +1618,7 @@ async function doReject(withMail) {
       }
     }
     closeReject();
-    toast(sent ? '已驳回，通知已从 QQ 邮箱发出' : '已驳回，原因已写在他的「我的提交」里');
+    toast(sent ? '已驳回，通知已发出' : '已驳回，原因已写在他的「我的提交」里');
     await refreshAll();
     render();
   } catch (err) {
